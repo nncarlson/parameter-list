@@ -1,0 +1,5 @@
+add_executable (json_input_example json_input_example.F90)
+target_link_libraries(json_input_example PRIVATE parameter_list)
+
+add_executable(parameter_list_example parameter_list_example.F90)
+target_link_libraries(parameter_list_example PRIVATE parameter_list)

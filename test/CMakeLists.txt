@@ -1,0 +1,19 @@
+add_executable (test_any_scalar_type test_any_scalar_type.F90)
+target_link_libraries(test_any_scalar_type PRIVATE parameter_list)
+add_test(any_scalar test_any_scalar_type)
+
+add_executable (test_any_vector_type test_any_vector_type.F90)
+target_link_libraries(test_any_vector_type PRIVATE parameter_list)
+add_test(any_vector test_any_vector_type)
+
+add_executable (test_any_matrix_type test_any_matrix_type.F90)
+target_link_libraries(test_any_matrix_type PRIVATE parameter_list)
+add_test(any_matrix test_any_matrix_type)
+
+add_executable (test_parameter_list_type test_parameter_list_type.F90)
+target_link_libraries(test_parameter_list_type PRIVATE parameter_list)
+add_test(parameter_list test_parameter_list_type)
+
+add_executable (test_parameter_list_json test_parameter_list_json.F90)
+target_link_libraries(test_parameter_list_json PRIVATE parameter_list)
+add_test(parameter_list_json test_parameter_list_json)
