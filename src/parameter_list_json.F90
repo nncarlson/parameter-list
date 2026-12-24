@@ -74,7 +74,7 @@
 !! NOTES
 !!
 !! * The parser delivers integer(int64) and real(real64) values. Integer
-!!   values are converted to default integer without overflow checks.
+!!   values outside the default integer range are rejected.
 !! * Arrays of strings are allocated with a length parameter that equals the
 !!   longest string read; the others are left justified.
 !! * We don't check that the Fortran I/O unit is connected for unformatted
@@ -337,7 +337,17 @@ contains
     integer(int64), intent(in) :: value
     character(:), allocatable, intent(out) :: message
     type(parameter_list), pointer :: plist
-    !TODO: check for overflow from mismatched integer types.
+    integer(int64) :: limit
+
+    ! Check before narrowing both scalar and array values. The most negative
+    ! two's-complement integer is one below -huge(0).
+    if (bit_size(0) < bit_size(value)) then
+      limit = huge(0)
+      if (value > limit .or. value < -limit - 1_int64) then
+        message = 'value outside default integer range'
+        return
+      end if
+    end if
     select case (this%state)
     case (STATE_PVAL)
       plist => this%pstack%peek() ! get current parameter list context
@@ -670,8 +680,18 @@ contains
       allocate(this%head)
       this%tail => this%head
     end if
-    allocate(this%tail%value, source=value)
     this%n = this%n + 1
+#ifdef GNU_PR129871
+    ! Avoid the same zero-length string copy as in parameter_list_type.
+    select type (value)
+    type is (character(*))
+      if (len(value) == 0) then
+        allocate(character(0) :: this%tail%value)
+        return
+      end if
+    end select
+#endif
+    allocate(this%tail%value, source=value)
   end subroutine
 
   !! Return a pointer to the value at the head of the list.
@@ -823,7 +843,8 @@ contains
       if (present(fmt)) then
         rfmt = '(' // fmt // ')'
       else
-        rfmt = '(es12.5)'
+        ! Keep 17 significant digits and the exponent marker even for E+308.
+        rfmt = '(ss,dp,rn,es24.16e3)'
       end if
     end function
   end subroutine
@@ -849,11 +870,10 @@ contains
       else
         write(unit,'(",")',advance='no')
       end if
-      if (pretty) then
-        write(unit,'(/,4a)',advance='no') indent, '"', piter%name(), '": '
-      else
-        write(unit,'(3a)',advance='no') '"', piter%name(), '":'
-      end if
+      if (pretty) write(unit,'(/,a)',advance='no') indent
+      call write_json_string(piter%name(), unit)
+      write(unit,'(a)',advance='no') ':'
+      if (pretty) write(unit,'(a)',advance='no') ' '
       select type (pval => piter%value())
       type is (parameter_list)
         call parameter_list_to_json_aux (pval, indent//'  ', unit, rfmt, pretty)
@@ -892,6 +912,29 @@ contains
   end subroutine parameter_list_to_json_aux
 
 
+  subroutine write_json_string(text, unit)
+    character(*), intent(in) :: text
+    integer, intent(in) :: unit
+    character, parameter :: backslash = achar(92)
+    integer :: first, i
+
+    ! Write ordinary spans unchanged, including multibyte UTF-8 sequences.
+    write(unit,'(a)',advance='no') '"'
+    first = 1
+    do i = 1, len(text)
+      select case (text(i:i))
+      case ('"', backslash)
+        write(unit,'(3a)',advance='no') text(first:i-1), backslash, text(i:i)
+      case (achar(0):achar(31))
+        write(unit,'(3a,z4.4)',advance='no') text(first:i-1), backslash, 'u', ichar(text(i:i))
+      case default
+        cycle
+      end select
+      first = i + 1
+    end do
+    write(unit,'(2a)',advance='no') text(first:), '"'
+  end subroutine
+
   subroutine write_cstar_rank0(value, unit, rfmt)
     class(*), intent(in) :: value
     integer, intent(in) :: unit
@@ -912,7 +955,7 @@ contains
         write(unit,'("false")',advance='no')
       end if
     type is (character(*))
-      write(unit,'(3a)',advance='no') '"', value, '"'
+      call write_json_string(value, unit)
     class default
       write(unit,'(a)',advance='no') '???' !TODO: should this be an error instead?
     end select

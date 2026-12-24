@@ -481,7 +481,8 @@ text representation of a parameter list object.
 .. note::
 
    The JSON reader stores booleans as default-kind logicals, integers as
-   default-kind integers, and real numbers as ``real(real64)``.
+   default-kind integers, and real numbers as ``real(real64)``. Integers outside
+   the default integer range produce an input error, including in arrays.
 
 .. method-doc::
 
@@ -536,13 +537,14 @@ text representation of a parameter list object.
    to ``unit``, which must be connected for formatted write access.
    Values other than sublists must be intrinsic types representable in JSON:
    logical, integer, real, or character.
-   The edit descriptor to use for writing real values can be specified by
-   ``real_fmt``; the default is ``"es12.5"``. The output is formatted with
-   indentation and line breaks by default, using white space, multiple lines,
-   and indentation to express the hierarchical structure of the parameter list.
-   However, if ``compact`` is
-   specified with value true, the output is a single line without any white
-   space (mostly). This may be more useful for piping into downstream utilities.
+   The writer escapes quotation marks, backslashes, and control characters
+   in both parameter names and string values. Set ``compact=.true.`` to
+   write a single line without indentation.
+
+   By default, the writer uses ``ES24.16E3`` with a decimal point and
+   round-to-nearest conversion. The 17 significant digits preserve binary64
+   precision and the three-digit exponent field retains the ``E`` for values
+   such as ``1.0e100``. Use ``real_fmt`` to supply a different edit descriptor.
 
    .. note::
       JSON is very strict about the syntax of a real number. In particular, the

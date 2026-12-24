@@ -221,7 +221,9 @@ contains
     if (allocated(lhs%value)) deallocate(lhs%value)
     select type (rhs)
     type is (any_scalar)
-#if defined(NAG_BUG20231204) || defined(INTEL_BUG20231205) || defined(GNU_PR114827)
+#ifdef GNU_PR129871
+      call copy_scalar(lhs%value, rhs%value)
+#elif defined(NAG_BUG20231204) || defined(INTEL_BUG20231205) || defined(GNU_PR114827)
       if (allocated(lhs%value)) deallocate(lhs%value)
       allocate(lhs%value, source=rhs%value)
 #else
@@ -234,7 +236,9 @@ contains
   subroutine any_scalar_set_value(this, value)
     class(any_scalar), intent(out) :: this
     class(*), intent(in) :: value
-#ifdef GNU_PR114827
+#ifdef GNU_PR129871
+    call copy_scalar(this%value, value)
+#elif defined(GNU_PR114827)
     allocate(this%value, source=value)
 #else
     this%value = value
@@ -245,12 +249,32 @@ contains
   subroutine any_scalar_get_value(this, value)
     class(any_scalar), intent(in) :: this
     class(*), allocatable, intent(out) :: value
-#ifdef GNU_PR114827
+#ifdef GNU_PR129871
+    call copy_scalar(value, this%value)
+#elif defined(GNU_PR114827)
     allocate(value, source=this%value)
 #else
     value = this%value
 #endif
   end subroutine
+
+#ifdef GNU_PR129871
+  ! With gfortran, sourced allocation from an unlimited polymorphic
+  ! zero-length string can crash. Allocate these strings directly for
+  ! all three ranks, including when copying a list or retrieving a value.
+  subroutine copy_scalar(dst, src)
+    class(*), allocatable, intent(out) :: dst
+    class(*), intent(in) :: src
+    select type (src)
+    type is (character(*))
+      if (len(src) == 0) then
+        allocate(character(0) :: dst)
+        return
+      end if
+    end select
+    allocate(dst, source=src)
+  end subroutine
+#endif
 
   !! Return a pointer to the value; works for any type.
   function any_scalar_value_ptr(this) result(uptr)
@@ -380,7 +404,9 @@ contains
     class(parameter_value), intent(in) :: rhs
     select type (rhs)
     type is (any_vector)
-#if defined(INTEL_BUG20231205) || defined(GNU_PR114827)
+#ifdef GNU_PR129871
+      call copy_vector(lhs%value, rhs%value)
+#elif defined(INTEL_BUG20231205) || defined(GNU_PR114827)
       if (allocated(lhs%value)) deallocate(lhs%value)
       allocate(lhs%value, source=rhs%value)
 #else
@@ -393,7 +419,9 @@ contains
   subroutine any_vector_set_value(this, value)
     class(any_vector), intent(out) :: this
     class(*), intent(in) :: value(:)
-#ifdef GNU_PR114827
+#ifdef GNU_PR129871
+    call copy_vector(this%value, value)
+#elif defined(GNU_PR114827)
     if (allocated(this%value)) deallocate(this%value)
     allocate(this%value, source=value)
 #else
@@ -405,12 +433,29 @@ contains
   subroutine any_vector_get_value(this, value)
     class(any_vector), intent(in) :: this
     class(*), allocatable, intent(out) :: value(:)
-#ifdef GNU_PR114827
+#ifdef GNU_PR129871
+    call copy_vector(value, this%value)
+#elif defined(GNU_PR114827)
     allocate(value, source=this%value)
 #else
     value = this%value
 #endif
   end subroutine
+
+#ifdef GNU_PR129871
+  subroutine copy_vector(dst, src)
+    class(*), allocatable, intent(out) :: dst(:)
+    class(*), intent(in) :: src(:)
+    select type (src)
+    type is (character(*))
+      if (len(src) == 0) then
+        allocate(character(0) :: dst(size(src)))
+        return
+      end if
+    end select
+    allocate(dst, source=src)
+  end subroutine
+#endif
 
   !! Return a pointer to the value; works for any type.
   function any_vector_value_ptr(this) result(uptr)
@@ -541,7 +586,9 @@ contains
     class(parameter_value), intent(in) :: rhs
     select type (rhs)
     type is (any_matrix)
-#if defined(INTEL_BUG20231205) || defined(GNU_PR114827)
+#ifdef GNU_PR129871
+      call copy_matrix(lhs%value, rhs%value)
+#elif defined(INTEL_BUG20231205) || defined(GNU_PR114827)
       if (allocated(lhs%value)) deallocate(lhs%value)
       allocate(lhs%value, source=rhs%value)
 #else
@@ -554,7 +601,9 @@ contains
   subroutine any_matrix_set_value(this, value)
     class(any_matrix), intent(out) :: this
     class(*), intent(in) :: value(:,:)
-#ifdef GNU_PR114827
+#ifdef GNU_PR129871
+    call copy_matrix(this%value, value)
+#elif defined(GNU_PR114827)
     allocate(this%value, source=value)
 #else
     this%value = value
@@ -565,12 +614,29 @@ contains
   subroutine any_matrix_get_value(this, value)
     class(any_matrix), intent(in) :: this
     class(*), allocatable, intent(out) :: value(:,:)
-#ifdef GNU_PR114827
+#ifdef GNU_PR129871
+    call copy_matrix(value, this%value)
+#elif defined(GNU_PR114827)
     allocate(value, source=this%value)
 #else
     value = this%value
 #endif
   end subroutine
+
+#ifdef GNU_PR129871
+  subroutine copy_matrix(dst, src)
+    class(*), allocatable, intent(out) :: dst(:,:)
+    class(*), intent(in) :: src(:,:)
+    select type (src)
+    type is (character(*))
+      if (len(src) == 0) then
+        allocate(character(0) :: dst(size(src,1),size(src,2)))
+        return
+      end if
+    end select
+    allocate(dst, source=src)
+  end subroutine
+#endif
 
   !! Return a pointer to the value; works for any type.
   function any_matrix_value_ptr(this) result(uptr)
