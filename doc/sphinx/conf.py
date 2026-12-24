@@ -1,10 +1,16 @@
 from pathlib import Path
 import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "_ext"))
+extensions = ["method_doc"]
 
 project = "Parameter List"
 author = "Neil N. Carlson"
 copyright = "2018–2026, Neil N. Carlson"
 html_theme = "furo"
+html_static_path = ["_static"]
+html_css_files = ["custom.css"]
 
 root = Path(__file__).resolve().parents[2]
 version = (root / "VERSION").read_text().strip()

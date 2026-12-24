@@ -138,6 +138,18 @@ python -m pip install -r doc/sphinx/requirements.txt
 sphinx-build -W -b html -d build/doctrees doc/sphinx build/html
 ```
 
+To include the documentation in a standalone CMake build, activate the
+same environment before configuring so CMake can find `sphinx-build`.
+
+```sh
+cmake -S . -B build -DBUILD_HTML=ON
+cmake --build build
+```
+
+Use `cmake --build build --target parameter-list-doc` to rebuild only the
+documentation. Both approaches produce `build/html/index.html`.
+`BUILD_HTML` defaults to `OFF` and applies only to standalone builds.
+
 To publish, select GitHub Actions as the source in the repository's Pages
 settings and manually run **Publish documentation** on `master`.
 
