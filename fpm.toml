@@ -5,7 +5,6 @@ description = "Hierarchical parameter lists and JSON input/output for Fortran"
 
 [build]
 auto-tests = false
-auto-examples = false
 
 [install]
 library = true
@@ -46,13 +45,3 @@ main = "test_parameter_list_type.F90"
 name = "parameter_list_json"
 source-dir = "test"
 main = "test_parameter_list_json.F90"
-
-[[example]]
-name = "parameter_list_example"
-source-dir = "examples"
-main = "parameter_list_example.F90"
-
-[[example]]
-name = "json_input_example"
-source-dir = "examples"
-main = "json_input_example.F90"

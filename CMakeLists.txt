@@ -38,6 +38,6 @@ if(PROJECT_IS_TOP_LEVEL OR PARAMETER_LIST_BUILD_TESTING)
 endif()
 
 if(PROJECT_IS_TOP_LEVEL)
-  add_subdirectory(examples)
+  add_subdirectory(example)
   include(cmake/Install.cmake)
 endif()

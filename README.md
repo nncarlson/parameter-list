@@ -15,7 +15,7 @@ Run these commands from the repository root.
 fpm build
 fpm test
 fpm run --example parameter_list_example
-fpm run --example json_input_example -- examples/input.json
+fpm run --example json_input_example -- example/input.json
 fpm install --profile release --prefix /path/to/install
 ```
 
@@ -39,8 +39,8 @@ Use CMake 3.21 or newer and a modern Fortran compiler.
 cmake -S . -B build
 cmake --build build
 (cd build && ctest --output-on-failure)
-build/examples/parameter_list_example
-build/examples/json_input_example examples/input.json
+build/example/parameter_list_example
+build/example/json_input_example example/input.json
 ```
 
 Standalone builds always include tests and examples. Static libraries use

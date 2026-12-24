@@ -16,7 +16,7 @@ at tag ``v2.1.1``.
    $ fpm build
    $ fpm test
    $ fpm run --example parameter_list_example
-   $ fpm run --example json_input_example -- examples/input.json
+   $ fpm run --example json_input_example -- example/input.json
    $ fpm install --profile release --prefix /path/to/install
 
 To use a local checkout from an fpm application, specify its path relative
@@ -37,8 +37,8 @@ Fortran compiler on your path.
 
    $ cmake -S . -B build
    $ cmake --build build
-   $ build/examples/parameter_list_example
-   $ build/examples/json_input_example examples/input.json
+   $ build/example/parameter_list_example
+   $ build/example/json_input_example example/input.json
 
 The first program creates a list and prints its parameter names.
 The second reads a JSON file and writes the resulting list as JSON.
