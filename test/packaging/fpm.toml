@@ -1,0 +1,9 @@
+name = "parameter-list-consumer"
+
+[dependencies]
+parameter-list = { path = "../.." }
+
+[[executable]]
+name = "consumer"
+source-dir = "."
+main = "consumer.f90"

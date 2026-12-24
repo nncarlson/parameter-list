@@ -4,6 +4,8 @@ file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" PARAMETER_LIST_VERSION LIMIT_
 project(ParameterList VERSION "${PARAMETER_LIST_VERSION}" LANGUAGES Fortran)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
 
+include(cmake/FetchFYAJL.cmake)
+
 # Retain Petaca's compiler workarounds for parameter_list_type.
 add_compile_definitions(
   $<$<Fortran_COMPILER_ID:Intel,IntelLLVM>:INTEL_BUG20231205>
@@ -11,10 +13,10 @@ add_compile_definitions(
   "$<$<Fortran_COMPILER_ID:NAG>:NAG_BUG20231204;NAG_BUG20231206>")
 
 add_library(parameter_list
-  src/fyajl_parser_type.F90
   src/parameter_list_type.F90
   src/parameter_list_json.F90)
 add_library(ParameterList::parameter_list ALIAS parameter_list)
+target_link_libraries(parameter_list PUBLIC fYAJL::fyajl)
 
 set_target_properties(parameter_list PROPERTIES
   Fortran_MODULE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/mod")

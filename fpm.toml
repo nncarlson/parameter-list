@@ -1,0 +1,58 @@
+name = "parameter-list"
+version = "VERSION"
+license = "MIT"
+description = "Hierarchical parameter lists and JSON input/output for Fortran"
+
+[build]
+auto-tests = false
+auto-examples = false
+
+[install]
+library = true
+
+[dependencies]
+fyajl = { git = "https://github.com/nncarlson/fyajl.git", tag = "v2.1.1" }
+
+[features]
+workarounds.gfortran.preprocess.cpp.macros = ["GNU_PR93762", "GNU_PR114827"]
+workarounds.ifort.preprocess.cpp.macros = ["INTEL_BUG20231205"]
+workarounds.ifx.preprocess.cpp.macros = ["INTEL_BUG20231205"]
+workarounds.nagfor.preprocess.cpp.macros = ["NAG_BUG20231204", "NAG_BUG20231206"]
+
+[profiles]
+default = ["workarounds"]
+
+[[test]]
+name = "parameter_list_any_scalar"
+source-dir = "test"
+main = "test_any_scalar_type.F90"
+
+[[test]]
+name = "parameter_list_any_vector"
+source-dir = "test"
+main = "test_any_vector_type.F90"
+
+[[test]]
+name = "parameter_list_any_matrix"
+source-dir = "test"
+main = "test_any_matrix_type.F90"
+
+[[test]]
+name = "parameter_list_type"
+source-dir = "test"
+main = "test_parameter_list_type.F90"
+
+[[test]]
+name = "parameter_list_json"
+source-dir = "test"
+main = "test_parameter_list_json.F90"
+
+[[example]]
+name = "parameter_list_example"
+source-dir = "examples"
+main = "parameter_list_example.F90"
+
+[[example]]
+name = "json_input_example"
+source-dir = "examples"
+main = "json_input_example.F90"

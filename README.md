@@ -5,7 +5,33 @@ and writing JSON. A list can contain scalars, vectors, matrices, and nested
 lists. See the [user guide](doc/sphinx/parameter_lists.rst) for the API
 and the restrictions on values that can be represented in JSON.
 
-## Build and test
+## Build with fpm
+
+The Fortran Package Manager (tested with fpm 0.13.0) reads the package
+version from `VERSION` and fetches fYAJL from Git at tag `v2.1.1`.
+Run these commands from the repository root.
+
+```sh
+fpm build
+fpm test
+fpm run --example parameter_list_example
+fpm run --example json_input_example -- examples/input.json
+fpm install --profile release --prefix /path/to/install
+```
+
+To use a local checkout in another fpm project, add this dependency to
+the application's `fpm.toml`. The path is relative to that manifest.
+
+```toml
+[dependencies]
+parameter-list = { path = "external/parameter-list" }
+```
+
+The application can use `parameter_list_type` and `parameter_list_json`
+directly. Run `(cd test/packaging && fpm run)` from this repository to
+check a sample application that parses JSON through the dependency.
+
+## Build and test with CMake
 
 Use CMake 3.21 or newer and a modern Fortran compiler.
 
@@ -21,7 +47,29 @@ Standalone builds always include tests and examples. Static libraries use
 position-independent code by default so you can link them into shared
 libraries. Configure with `-DCMAKE_POSITION_INDEPENDENT_CODE=OFF` to disable it.
 
-## Install and use the library
+### Select the JSON parser dependency
+
+Parameter List uses [fYAJL](https://github.com/nncarlson/fyajl) for JSON input.
+If the parent project already defines `fYAJL::fyajl`, Parameter List uses that
+target in every mode. Otherwise, choose a provider at configuration time with
+`-DPARAMETER_LIST_FYAJL_PROVIDER=<mode>`.
+
+| Mode | Behavior |
+| --- | --- |
+| `AUTO` (default) | Look for an installed fYAJL 2.x package, then fetch v2.1.1 if missing. |
+| `SYSTEM` | Require an installed fYAJL 2.x package. Never download it. |
+| `FETCH` | Build fYAJL from source without searching for an installed package. |
+
+Use `-DCMAKE_PREFIX_PATH=/path/to/fyajl` to locate an installation built
+with a compatible Fortran compiler. To build offline from a local checkout
+of v2.1.1, use `FETCH` with `-DFETCHCONTENT_SOURCE_DIR_FYAJL=/path/to/fyajl`.
+
+Standalone builds install fetched fYAJL alongside Parameter List. This can
+replace an existing fYAJL in the destination prefix. To reuse that installation,
+set `CMAKE_INSTALL_PREFIX` at configure time and select `SYSTEM`. A prefix passed
+only to `cmake --install` does not affect the earlier dependency search.
+
+## Install and use the library with CMake
 
 After a standalone build, install to a prefix of your choice.
 
@@ -41,6 +89,8 @@ target_link_libraries(myapp PRIVATE ParameterList::parameter_list)
 ```
 
 Pass `-DCMAKE_PREFIX_PATH=/path/to/install` when configuring the application.
+If fYAJL is installed separately, include its prefix in `CMAKE_PREFIX_PATH`
+as well. The Parameter List package locates fYAJL automatically.
 To verify an installation with the sample consumer, run these commands from
 the Parameter List source directory.
 
@@ -106,6 +156,4 @@ number in `VERSION`, so use a release tag to identify published source.
 ## Origins
 
 Extracted from [Petaca](https://github.com/nncarlson/petaca/tree/8f51d4c3079b3580c45f6562e5020a2f08acddaf)
-under the [MIT license](LICENSE). The native Fortran JSON parser from
-fYAJL is vendored in `src/fyajl_parser_type.F90` with its
-[license](src/fyajl-LICENSE).
+under the [MIT license](LICENSE).
