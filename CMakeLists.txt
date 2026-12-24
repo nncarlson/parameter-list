@@ -1,25 +1,37 @@
-cmake_minimum_required(VERSION 3.18)
+cmake_minimum_required(VERSION 3.21)
 project(ParameterList LANGUAGES Fortran)
+
+# Retain Petaca's compiler workarounds for parameter_list_type.
+add_compile_definitions(
+  $<$<Fortran_COMPILER_ID:Intel,IntelLLVM>:INTEL_BUG20231205>
+  "$<$<Fortran_COMPILER_ID:GNU>:GNU_PR93762;GNU_PR114827>"
+  "$<$<Fortran_COMPILER_ID:NAG>:NAG_BUG20231204;NAG_BUG20231206>")
 
 add_library(parameter_list
   src/fyajl_parser_type.F90
   src/parameter_list_type.F90
   src/parameter_list_json.F90)
-target_include_directories(parameter_list PUBLIC "${CMAKE_CURRENT_BINARY_DIR}")
+add_library(ParameterList::parameter_list ALIAS parameter_list)
 
-target_compile_options(parameter_list PUBLIC
-  $<$<COMPILE_LANG_AND_ID:Fortran,Intel,IntelLLVM>:-standard-semantics>)
+set_target_properties(parameter_list PROPERTIES
+  Fortran_MODULE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/mod")
+target_include_directories(parameter_list PUBLIC
+  "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/mod>")
 
-# Retain Petaca's compiler workarounds for parameter_list_type.
-target_compile_definitions(parameter_list PRIVATE
-  $<$<Fortran_COMPILER_ID:Intel,IntelLLVM>:INTEL_BUG20231205>
-  "$<$<Fortran_COMPILER_ID:GNU>:GNU_PR93762;GNU_PR114827>"
-  "$<$<Fortran_COMPILER_ID:NAG>:NAG_BUG20231204;NAG_BUG20231206>")
-
-if(CMAKE_SOURCE_DIR STREQUAL PROJECT_SOURCE_DIR)
-  include(CTest)
-  if(BUILD_TESTING)
-    add_subdirectory(test)
+if(PROJECT_IS_TOP_LEVEL)
+  # Allow standalone static archives to be linked into shared libraries.
+  if(NOT BUILD_SHARED_LIBS AND NOT DEFINED CMAKE_POSITION_INDEPENDENT_CODE)
+    set_property(TARGET parameter_list PROPERTY POSITION_INDEPENDENT_CODE ON)
   endif()
+else()
+  option(PARAMETER_LIST_BUILD_TESTING "Build parameter-list tests" OFF)
+endif()
+
+if(PROJECT_IS_TOP_LEVEL OR PARAMETER_LIST_BUILD_TESTING)
+  enable_testing()
+  add_subdirectory(test)
+endif()
+
+if(PROJECT_IS_TOP_LEVEL)
   add_subdirectory(examples)
 endif()

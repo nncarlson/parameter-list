@@ -7,7 +7,7 @@ and the restrictions on values that can be represented in JSON.
 
 ## Build and test
 
-Use CMake 3.18 or newer and a modern Fortran compiler.
+Use CMake 3.21 or newer and a modern Fortran compiler.
 
 ```sh
 cmake -S . -B build
@@ -17,9 +17,36 @@ build/examples/parameter_list_example
 build/examples/json_input_example examples/input.json
 ```
 
-To use the library from another CMake project, add this directory with
-`add_subdirectory` and link your target to `parameter_list`. This makes
-the `parameter_list_type` and `parameter_list_json` modules available.
+Standalone builds always include tests and examples. Static libraries use
+position-independent code by default so you can link them into shared
+libraries. Configure with `-DCMAKE_POSITION_INDEPENDENT_CODE=OFF` to disable it.
+
+## Embed in a CMake project
+
+Add the source tree to your project and link the library to your application.
+
+```cmake
+add_subdirectory(external/parameter-list)
+add_executable(myapp main.F90)
+target_link_libraries(myapp PRIVATE ParameterList::parameter_list)
+```
+
+The library supplies the module search path for `parameter_list_type` and
+`parameter_list_json`. Embedded builds inherit the parent's settings for
+position-independent code and build only the library by default.
+
+To include the tests, set `PARAMETER_LIST_BUILD_TESTING` to `ON` before
+`add_subdirectory()`. You can then run them from the library's build directory
+with `ctest`. To include them in the parent's test suite, also call
+`enable_testing()` in the top-level project.
+
+CTest names start with `parameter_list.`. For example, the test
+`parameter_list.json` runs the executable `parameter_list_json`.
+
+With Intel Fortran, use the same module procedure naming convention for the
+library and application. If you use `-standard-semantics` or an explicit naming
+option, set it in the toolchain or with `add_compile_options()` before
+`add_subdirectory()` and `add_executable()`.
 
 ## Documentation
 
