@@ -21,6 +21,35 @@ Standalone builds always include tests and examples. Static libraries use
 position-independent code by default so you can link them into shared
 libraries. Configure with `-DCMAKE_POSITION_INDEPENDENT_CODE=OFF` to disable it.
 
+## Install and use the library
+
+After a standalone build, install to a prefix of your choice.
+
+```sh
+cmake --install build --prefix /path/to/install
+```
+
+The default build produces a static library. Configure with
+`-DBUILD_SHARED_LIBS=ON` for a shared library. The installation includes the
+Fortran modules, CMake package files, and licenses. Use a compatible Fortran
+compiler and module naming convention in the consuming project.
+
+```cmake
+find_package(ParameterList CONFIG REQUIRED)
+add_executable(myapp main.F90)
+target_link_libraries(myapp PRIVATE ParameterList::parameter_list)
+```
+
+Pass `-DCMAKE_PREFIX_PATH=/path/to/install` when configuring the application.
+To verify an installation with the sample consumer, run these commands from
+the Parameter List source directory.
+
+```sh
+cmake -S test/packaging -B build/consumer -DCMAKE_PREFIX_PATH=/path/to/install
+cmake --build build/consumer
+ctest --test-dir build/consumer --output-on-failure
+```
+
 ## Embed in a CMake project
 
 Add the source tree to your project and link the library to your application.
@@ -33,7 +62,8 @@ target_link_libraries(myapp PRIVATE ParameterList::parameter_list)
 
 The library supplies the module search path for `parameter_list_type` and
 `parameter_list_json`. Embedded builds inherit the parent's settings for
-position-independent code and build only the library by default.
+position-independent code and build only the library by default. They add
+no installation rules to the parent project.
 
 To include the tests, set `PARAMETER_LIST_BUILD_TESTING` to `ON` before
 `add_subdirectory()`. You can then run them from the library's build directory
@@ -60,6 +90,18 @@ sphinx-build -W -b html -d build/doctrees doc/sphinx build/html
 
 To publish, select GitHub Actions as the source in the repository's Pages
 settings and manually run **Publish documentation** on `master`.
+
+## Versioning
+
+Published releases follow [Semantic Versioning](https://semver.org/).
+Tag each release as `vX.Y.Z`, matching the numeric version in `VERSION`.
+Immediately after a release, update `VERSION` on `master` to the next
+intended release number.
+
+Sphinx displays the numeric version at a matching release tag. Other
+checkouts include a development suffix and the short commit ID, for example
+`1.1.0-dev+gabcdef1`. Source archives without Git metadata display only the
+number in `VERSION`, so use a release tag to identify published source.
 
 ## Origins
 

@@ -1,5 +1,8 @@
 cmake_minimum_required(VERSION 3.21)
-project(ParameterList LANGUAGES Fortran)
+
+file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" PARAMETER_LIST_VERSION LIMIT_COUNT 1)
+project(ParameterList VERSION "${PARAMETER_LIST_VERSION}" LANGUAGES Fortran)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION")
 
 # Retain Petaca's compiler workarounds for parameter_list_type.
 add_compile_definitions(
@@ -34,4 +37,5 @@ endif()
 
 if(PROJECT_IS_TOP_LEVEL)
   add_subdirectory(examples)
+  include(cmake/Install.cmake)
 endif()
