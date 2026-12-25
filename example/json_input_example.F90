@@ -1,29 +1,31 @@
-program parameter_list_input_example
-
-  use,intrinsic :: iso_fortran_env
-  use parameter_list_type
-  use parameter_list_json
+program json_input_example
+  use iso_fortran_env, only: output_unit
+  use parameter_list_type, only: parameter_list
+  use parameter_list_json, only: parameter_list_from_json_stream, parameter_list_to_json
   implicit none
-  
-  character(len=64) :: prog, file
-  character(:), allocatable :: errmsg
-  type(parameter_list), pointer :: plist
-  
-  if (command_argument_count() == 1) then
-    call get_command_argument (1, file)
-  else
-    call get_command (prog)
-    write(error_unit,'(a)') 'usage: ' // trim(prog) // ' file'
-    stop
-  end if
-  
-  open(10,file=file,action='read',access='stream',form='unformatted')
-  call parameter_list_from_json_stream(10, plist, errmsg)
-  if (associated(plist)) then
-    call parameter_list_to_json (plist, output_unit)
-    deallocate(plist)
-  else
-    write(error_unit,'(a)') errmsg
-  end if
-  
-end program
+
+  type(parameter_list), pointer :: settings
+  character(:), allocatable :: filename, errmsg
+  character(512) :: iomsg
+  integer :: length, unit, stat
+
+  if (command_argument_count() /= 1) error stop 'Usage: json_input_example FILE'
+  call get_command_argument(1, length=length)
+  allocate(character(length) :: filename)
+  call get_command_argument(1, filename, status=stat)
+  if (stat /= 0) error stop 'Could not read the file name'
+
+  ! The reader expects an unformatted stream of JSON text.
+  open(newunit=unit, file=filename, status='old', action='read', &
+       access='stream', form='unformatted', iostat=stat, iomsg=iomsg)
+  if (stat /= 0) error stop trim(iomsg)
+  call parameter_list_from_json_stream(unit, settings, errmsg)
+  close(unit)
+  if (.not.associated(settings)) error stop errmsg
+
+  ! Write the entire list without knowing the names or types of its parameters.
+  call parameter_list_to_json(settings, output_unit)
+
+  ! The reader allocated the list. The caller owns it.
+  deallocate(settings)
+end program json_input_example

@@ -121,6 +121,9 @@ returns the default value of 100.
 If you read the list from the file, call ``deallocate(plist)`` when you
 have finished using it.
 
+See Examples_ for complete programs that read a JSON file and pass a
+sublist to a procedure.
+
 The parameter_list derived type
 ===============================
 The derived type ``parameter_list`` implements the parameter list data

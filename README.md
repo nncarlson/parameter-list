@@ -30,7 +30,7 @@ was originally developed as part of [Petaca](https://github.com/nncarlson/petaca
   iteration, error handling, and JSON input/output.
 - [Installation Guide](https://nncarlson.github.io/parameter-list/installation_guide.html): building with
   CMake or fpm, selecting fYAJL, and using an installed library.
-- [Examples](example): constructing lists in Fortran and reading JSON input.
+- [Examples](example/): three programs you can build and run with CMake or fpm.
 
 ## Capabilities
 
@@ -98,8 +98,8 @@ The same hierarchy can be supplied as JSON:
 }
 ```
 
-See [json_input_example.F90](example/json_input_example.F90) for a complete
-example of reading a JSON configuration file into a parameter list.
+See the [examples](example/) for complete programs that read JSON input
+and pass a sublist to a procedure.
 
 ## Installation
 

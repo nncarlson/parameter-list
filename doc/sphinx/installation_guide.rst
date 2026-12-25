@@ -91,6 +91,8 @@ If CMake downloaded fYAJL, this command installs it under the same
 prefix as ParameterList. If CMake found an existing fYAJL installation,
 it leaves it unchanged.
 
+See Examples_ for instructions on running the programs built by CMake.
+
 Verify the installation
 ~~~~~~~~~~~~~~~~~~~~~~~
 
@@ -311,25 +313,4 @@ From the ParameterList source directory, build the library and run its tests:
    fpm build
    fpm test
 
-For the example programs, see `Running the examples`_.
-
-Running the examples
---------------------
-
-``parameter_list_example`` constructs and traverses a parameter list in
-Fortran. ``json_input_example`` reads a JSON file and writes the resulting
-list as JSON. Run both examples from the top of the source tree.
-
-After a standalone CMake build, run:
-
-.. code-block:: sh
-
-   build/example/parameter_list_example
-   build/example/json_input_example example/input.json
-
-With fpm, run:
-
-.. code-block:: sh
-
-   fpm run --example parameter_list_example
-   fpm run --example json_input_example -- example/input.json
+See Examples_ for instructions on running the programs with fpm.

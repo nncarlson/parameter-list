@@ -34,3 +34,9 @@ if (root / ".git").exists():
         release = f"{version}-dev"
         if revision:
             release += f"+g{revision}"
+
+
+examples_ref = f"v{version}" if release == version else "master"
+rst_epilog = f"""
+.. _Examples: https://github.com/nncarlson/parameter-list/tree/{examples_ref}/example
+"""

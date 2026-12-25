@@ -26,6 +26,7 @@ Documentation
 * The :doc:`User Guide <parameter_lists>` explains how to create and
   manipulate parameter lists, access and iterate over their contents,
   handle errors, and read and write parameter lists in JSON format.
+* The Examples_ show how to build, read, and use a parameter list.
 
 The `source code <https://github.com/nncarlson/parameter-list>`_ and
 `issue tracker <https://github.com/nncarlson/parameter-list/issues>`_
