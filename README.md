@@ -1,174 +1,126 @@
-# Parameter List
+# ParameterList
 
-A Fortran library for passing named values between procedures and reading
-and writing JSON. A list can contain scalars, vectors, matrices, and nested
-lists. See the [user guide](doc/sphinx/parameter_lists.rst) for the API
-and the restrictions on values that can be represented in JSON.
+ParameterList is a pure Fortran library providing a hierarchical, type-safe
+container of named values for passing configuration options and structured
+input data between software components.
 
-## Build with fpm
+Parameter lists can be nested to mirror the structure of an application.
+Each procedure can receive its input through a single `parameter_list`
+argument and pass relevant sublists to the procedures it calls.
 
-The Fortran Package Manager (tested with fpm 0.13.0) reads the package
-version from `VERSION` and fetches fYAJL from Git at tag `v2.1.1`.
-Run these commands from the repository root.
+Parameter lists can be constructed directly in Fortran or read from JSON
+configuration files using [fYAJL](https://github.com/nncarlson/fyajl), a pure
+Fortran parser. Application components need not know how their input was
+obtained.
 
-```sh
-fpm build
-fpm test
-fpm run --example parameter_list_example
-fpm run --example json_input_example -- example/input.json
-fpm install --profile release --prefix /path/to/install
-```
+Within an application, parameter lists represent data in terms of Fortran's
+own type system. Values have a type, kind, and rank, and arrays are ordinary
+Fortran arrays. Parameter lists can also express values outside JSON's native
+data model, including complex numbers and values of derived types.
 
-To use a local checkout in another fpm project, add this dependency to
-the application's `fpm.toml`. The path is relative to that manifest.
+The library is intended for lightweight data such as scalars and small arrays.
 
-```toml
-[dependencies]
-parameter-list = { path = "external/parameter-list" }
-```
-
-The application can use `parameter_list_type` and `parameter_list_json`
-directly. Run `(cd test/packaging && fpm run)` from this repository to
-check a sample application that parses JSON through the dependency.
-
-## Build and test with CMake
-
-Use CMake 3.21 or newer and a modern Fortran compiler.
-
-```sh
-cmake -S . -B build
-cmake --build build
-(cd build && ctest --output-on-failure)
-build/example/parameter_list_example
-build/example/json_input_example example/input.json
-```
-
-Standalone builds always include tests and examples. Static libraries use
-position-independent code by default so you can link them into shared
-libraries. Configure with `-DCMAKE_POSITION_INDEPENDENT_CODE=OFF` to disable it.
-
-### Select the JSON parser dependency
-
-Parameter List uses [fYAJL](https://github.com/nncarlson/fyajl) for JSON input.
-If the parent project already defines `fYAJL::fyajl`, Parameter List uses that
-target in every mode. Otherwise, choose a provider at configuration time with
-`-DPARAMETER_LIST_FYAJL_PROVIDER=<mode>`.
-
-| Mode | Behavior |
-| --- | --- |
-| `AUTO` (default) | Look for an installed fYAJL 2.x package, then fetch v2.1.1 if missing. |
-| `SYSTEM` | Require an installed fYAJL 2.x package. Never download it. |
-| `FETCH` | Build fYAJL from source without searching for an installed package. |
-
-Use `-DCMAKE_PREFIX_PATH=/path/to/fyajl` to locate an installation built
-with a compatible Fortran compiler. To build offline from a local checkout
-of v2.1.1, use `FETCH` with `-DFETCHCONTENT_SOURCE_DIR_FYAJL=/path/to/fyajl`.
-
-CMake installs fetched fYAJL alongside Parameter List. This can
-replace an existing fYAJL in the destination prefix. To reuse that installation,
-set `CMAKE_INSTALL_PREFIX` at configure time and select `SYSTEM`. A prefix passed
-only to `cmake --install` does not affect the earlier dependency search.
-
-## Install and use the library with CMake
-
-After a standalone build, install to a prefix of your choice.
-
-```sh
-cmake --install build --prefix /path/to/install
-```
-
-The default standalone build produces a shared library. Configure with
-`-DBUILD_SHARED_LIBS=OFF` for a static library. The installation includes the
-Fortran modules, CMake package files, and licenses. Use a compatible Fortran
-compiler and module naming convention in the consuming project.
-
-```cmake
-find_package(ParameterList CONFIG REQUIRED)
-add_executable(myapp main.F90)
-target_link_libraries(myapp PRIVATE ParameterList::parameter_list)
-```
-
-Pass `-DCMAKE_PREFIX_PATH=/path/to/install` when configuring the application.
-If fYAJL is installed separately, include its prefix in `CMAKE_PREFIX_PATH`
-as well. The Parameter List package locates fYAJL automatically.
-To verify an installation with the sample consumer, run these commands from
-the Parameter List source directory.
-
-```sh
-cmake -S test/packaging -B build/consumer -DCMAKE_PREFIX_PATH=/path/to/install
-cmake --build build/consumer
-ctest --test-dir build/consumer --output-on-failure
-```
-
-## Embed in a CMake project
-
-Add the source tree to your project and link the library to your application.
-
-```cmake
-add_subdirectory(external/parameter-list)
-add_executable(myapp main.F90)
-target_link_libraries(myapp PRIVATE ParameterList::parameter_list)
-```
-
-The library supplies the module search path for `parameter_list_type` and
-`parameter_list_json`. Embedded builds inherit the parent's settings for
-position-independent code and build only the library by default.
-
-Installing the parent project also installs ParameterList and any fYAJL
-it fetched. Use `add_subdirectory(external/parameter-list EXCLUDE_FROM_ALL)`
-to omit both from the parent installation.
-
-To include the tests, set `PARAMETER_LIST_BUILD_TESTING` to `ON` before
-`add_subdirectory()`. You can then run them from the library's build directory
-with `ctest`. To include them in the parent's test suite, also call
-`enable_testing()` in the top-level project.
-
-CTest names start with `parameter_list.`. For example, the test
-`parameter_list.json` runs the executable `parameter_list_json`.
-
-With Intel Fortran, use the same module procedure naming convention for the
-library and application. If you use `-standard-semantics` or an explicit naming
-option, set it in the toolchain or with `add_compile_options()` before
-`add_subdirectory()` and `add_executable()`.
+ParameterList was inspired by `Teuchos::ParameterList` from the
+[Trilinos Teuchos](https://trilinos.github.io/teuchos.html) package and
+was originally developed as part of [Petaca](https://github.com/nncarlson/petaca).
 
 ## Documentation
 
-Run these commands in a Python virtual environment and open
-`build/html/index.html`.
+- [User Guide](doc/sphinx/parameter_lists.rst): value types, access methods,
+  iteration, error handling, and JSON input/output.
+- [Installation Guide](doc/sphinx/installation_guide.rst): building with
+  CMake or fpm, selecting fYAJL, and using an installed library.
+- [Examples](example): constructing lists in Fortran and reading JSON input.
 
-```sh
-python -m pip install -r doc/sphinx/requirements.txt
-sphinx-build -W -b html -d build/doctrees doc/sphinx build/html
+## Capabilities
+
+- **Named, typed values:** store scalars, rank-1 arrays, and rank-2 arrays of
+  any intrinsic or derived type. The `get` methods for supported intrinsic
+  types check that the stored type, kind, and rank match the requested value.
+  Use `get_any` and `select type` for other types.
+- **Hierarchical organization:** create nested sublists and pass them to
+  individual components.
+- **Defaults:** retrieve a value with a default that is inserted into the list
+  when the parameter is absent.
+- **Iteration:** traverse parameters without knowing their names in advance.
+- **JSON input/output:** read from strings or streams and write lists whose
+  values are representable in the supported JSON subset.
+
+JSON arrays must be homogeneous, rectangular, and of rank one or two.
+The JSON interface rejects null values, empty arrays, and arrays of objects.
+Parameter lists can store complex and derived-type values, but the JSON
+interface cannot represent them. See the
+[User Guide](doc/sphinx/parameter_lists.rst#parameter-list-inputoutput-using-json)
+for the complete mapping and numeric-kind rules.
+
+## Quick Start
+
+```fortran
+program example
+  use, intrinsic :: iso_fortran_env, only: real64
+  use parameter_list_type, only: parameter_list
+  implicit none
+
+  type(parameter_list) :: config
+  type(parameter_list), pointer :: solver
+  ! Lists start empty; sublist() creates the named sublist if needed.
+  call config%set('mesh_file', 'mesh.exo')
+  solver => config%sublist('solver')
+  call solver%set('tolerance', 1.0e-8_real64)
+
+  ! A component can receive just its own settings.
+  call configure_solver(solver)
+
+contains
+
+  subroutine configure_solver(settings)
+    type(parameter_list), intent(inout) :: settings
+    integer :: max_iterations
+    real(real64) :: tolerance
+
+    call settings%get('tolerance', tolerance)
+    call settings%get('max_iterations', max_iterations, default=100)
+    ! max_iterations is now also stored in settings.
+  end subroutine configure_solver
+
+end program example
 ```
 
-To include the documentation in a standalone CMake build, activate the
-same environment before configuring so CMake can find `sphinx-build`.
+The same hierarchy can be supplied as JSON:
 
-```sh
-cmake -S . -B build -DBUILD_HTML=ON
-cmake --build build
+```json
+{
+  "mesh_file": "mesh.exo",
+  "solver": {
+    "tolerance": 1.0e-8,
+    "max_iterations": 100
+  }
+}
 ```
 
-Use `cmake --build build --target parameter-list-doc` to rebuild only the
-documentation. Both approaches produce `build/html/index.html`.
-`BUILD_HTML` defaults to `OFF` and applies only to standalone builds.
+See [json_input_example.F90](example/json_input_example.F90) for a complete
+example of reading a JSON configuration file into a parameter list.
 
-To publish, select GitHub Actions as the source in the repository's Pages
-settings and manually run **Publish documentation** on `master`.
+## Installation
 
-## Versioning
+ParameterList requires a Fortran 2018 compiler and uses fYAJL for JSON
+input. Both supported build systems can obtain fYAJL automatically.
 
-Published releases follow [Semantic Versioning](https://semver.org/).
-Tag each release as `vX.Y.Z`, matching the numeric version in `VERSION`.
-Immediately after a release, update `VERSION` on `master` to the next
-intended release number.
+- **CMake** (3.21 or newer) supports standalone installation and embedding
+  the source in an application. In either case, link your application to
+  `ParameterList::parameter_list`.
+- With the **Fortran Package Manager (fpm)**, declare ParameterList as a
+  Git or local path dependency in `fpm.toml`.
 
-Sphinx displays the numeric version at a matching release tag. Other
-checkouts include a development suffix and the short commit ID, for example
-`1.1.0-dev+gabcdef1`. Source archives without Git metadata display only the
-number in `VERSION`, so use a release tag to identify published source.
+See the [Installation Guide](doc/sphinx/installation_guide.rst) for build
+and test commands, dependency selection, and project integration.
 
-## Origins
+## Questions and Bug Reports
 
-Extracted from [Petaca](https://github.com/nncarlson/petaca/tree/8f51d4c3079b3580c45f6562e5020a2f08acddaf)
-under the [MIT license](LICENSE).
+Please use [GitHub Issues](https://github.com/nncarlson/parameter-list/issues)
+for usage questions, bug reports, and feature requests. For bug reports,
+include a small reproducing example and your compiler and build-system versions.
+
+## License
+
+ParameterList is distributed under the [MIT License](LICENSE).
