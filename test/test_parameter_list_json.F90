@@ -34,6 +34,7 @@ program test_parameter_list_json
   call test_string_array
   call test_integer_range
   call test_empty_strings
+  call test_best_effort_output
   call test_round_trip(.false.)
   call test_round_trip(.true.)
 
@@ -156,6 +157,51 @@ contains
     if (index(json, '"s":""') == 0 .or. index(json, '"v":[""]') == 0 .or. &
         index(json, '"m":[[""]]') == 0) call write_fail('empty string changed')
     deallocate(plist)
+  end subroutine
+
+  subroutine test_best_effort_output
+    use, intrinsic :: iso_fortran_env, only: int16, real32, real64
+    use, intrinsic :: ieee_arithmetic, only: ieee_value, ieee_quiet_nan, ieee_positive_inf, ieee_negative_inf
+    type model
+      integer :: id
+    end type
+    type(parameter_list) :: plist
+    type(parameter_list), pointer :: nested, copy
+    character(:), allocatable :: json, errmsg
+    real(real32) :: nan
+    real(real64) :: inf, neg_inf
+
+    nan = ieee_value(0.0_real32, ieee_quiet_nan)
+    inf = ieee_value(0.0_real64, ieee_positive_inf)
+    neg_inf = ieee_value(0.0_real64, ieee_negative_inf)
+    call plist%set('model', model(1))
+    call plist%set('short', 7_int16)
+    call plist%set('matrix', reshape([(1.0,2.0), (3.0,4.0)], [1,2]))
+    nested => plist%sublist('data')
+    call nested%set('single', nan)
+    call nested%set('values', [neg_inf, 1.5_real64, inf])
+    call nested%set('valid', 42)
+
+    json = serialize(plist, .true., 'f3.1')
+    if (index(json, '"model":null') == 0) call write_fail('expected null for derived type')
+    if (index(json, '"short":null') == 0) call write_fail('expected null for unsupported integer kind')
+    if (index(json, '"matrix":[[null],[null]]') == 0) call write_fail('lost unsupported matrix shape')
+    if (index(json, '"single":null') == 0) call write_fail('expected null for NaN')
+    if (index(json, '"values":[null,1.5,null]') == 0) call write_fail('unexpected output for infinities')
+    if (index(json, '"valid":42') == 0) call write_fail('lost supported value')
+
+    json = serialize(plist, .false.)
+    if (index(json, '"model": null') == 0 .or. index(json, '"single": null') == 0) &
+      call write_fail('expected null in pretty output')
+    call parameter_list_from_json_string(json, copy, errmsg)
+    if (associated(copy)) then
+      call write_fail('accepted null on input')
+      deallocate(copy)
+    else if (.not.allocated(errmsg)) then
+      call write_fail('missing null diagnostic')
+    else if (index(errmsg, 'null values are not allowed') == 0) then
+      call write_fail('unexpected null diagnostic: ' // errmsg)
+    end if
   end subroutine
 
   subroutine test_round_trip(compact)

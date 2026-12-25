@@ -1,94 +1,88 @@
-=========================
-Parameter List User Guide
-=========================
+========================
+ParameterList User Guide
+========================
 
-A **parameter list** is a hierarchical data structure consisting of parameter name/value pairs. It provides a structured way to pass data between program units. This is particularly useful when long argument lists would otherwise be required or when heterogeneous arguments must be encapsulated within a single interface type. The implementation is modeled after the ``Teuchos::ParameterList`` C++ class. It is intended for lightweight data such as scalars and small arrays. It is not designed as a general-purpose container for large data.
+Introduction
+============
 
-The module ``parameter_list_type`` defines the data structure and associated procedures. The module ``parameter_list_json`` provides additional procedures for input/output using JSON-formatted text.
+A *parameter list* is a collection of named values. Each value may be a
+scalar, vector, or matrix of any Fortran intrinsic or derived type. A
+value may also be another parameter list, called a *sublist*. Sublists
+can be nested to any depth.
 
-Core Capabilities
-=================
-* **Value Types**: Values may be scalars, rank-1 arrays, or rank-2 arrays of arbitrary type and kind. Values may also be parameter lists (sublists), enabling hierarchical organization of data.
+The module ``parameter_list_type`` defines the ``parameter_list`` derived
+type and its associated procedures. Use :ref:`set <plist-set>` to define a
+parameter by name and :ref:`get <plist-get>` or :ref:`get_any <plist-get-any>`
+to retrieve its value. The
+``parameter_list_iterator`` derived type provides access to the contents
+of a list without prior knowledge of the parameter names.
 
-  .. caution::
+Parameter lists are intended for lightweight data such as configuration
+options, numerical parameters, and small arrays.
 
-     Values of arbitrary derived type may be stored in a parameter list.
-     The ``set`` and ``get`` procedures use shallow copy semantics, so
-     derived types containing allocatable or pointer components require
-     careful handling. Such values are not representable in JSON input/output.
+A parameter list lets a procedure accept heterogeneous data through a
+single argument. By organizing parameters into sublists, an application
+can distribute input data through its call tree, passing each procedure
+the sublist relevant to it.
 
-* **Polymorphic Interfaces**: Parameter lists provide a single interface type for procedures in abstract base classes, allowing structured arguments to be passed through polymorphic variables without knowledge of the dynamic type.
+Parameter lists are particularly useful when several procedures share a
+common abstract interface but require different input parameters. Each
+implementation can retrieve the parameters it needs without changing
+the interface.
 
-* **JSON Support**: Parameter lists may be constructed programmatically via ``set`` calls or populated from JSON-formatted input text.
+Relationship to JSON
+--------------------
 
-.. admonition:: Relationship to JSON
+The module ``parameter_list_json`` provides procedures for reading and
+writing parameter lists in JSON format.
 
-   The parameter list structure resembles JSON in its representation of
-   hierarchical name/value data. JSON permits jagged arrays and
-   heterogeneous element types. While this flexibility is appropriate
-   for data interchange, it does not align with Fortran's strongly typed,
-   regular array model. Parameter lists therefore represent arrays as
-   regular, single-type Fortran arrays, enabling direct use without
-   additional structural or type checks.
+The hierarchical structure of a parameter list corresponds naturally to
+that of a JSON object. Named values correspond to object members, and
+sublists correspond to nested objects.
 
-   At the same time, parameter lists can represent values that JSON
-   cannot express natively, including complex numbers and other
-   Fortran-specific types. Within a Fortran application, parameter
-   lists provide a representation that is both consistent with the
-   language's type system and capable of expressing values outside
-   JSON's native model.
+The two data models differ in their treatment of arrays. JSON permits
+heterogeneous and jagged arrays. Parameter lists represent arrays as
+ordinary Fortran arrays whose elements have the same type and kind.
+Applications can therefore retrieve vectors and matrices directly,
+without reconstructing them from individual JSON values.
 
-A simple example
-================
-The following example illustrates basic usage.
+Conversely, parameter lists can contain values that JSON cannot represent
+natively, including complex numbers and values of derived types.
+
+Within a Fortran application, parameter lists provide a representation
+that is both consistent with the language's type system and capable of
+expressing values outside JSON's native model.
+
+Creating and using a parameter list
+===================================
+
+Suppose an application needs a mesh file and a solver tolerance. We can
+construct the parameter list directly in Fortran.
 
 .. code-block:: fortran
 
+   use iso_fortran_env, only: real64
    use parameter_list_type
 
    type(parameter_list) :: plist
-   type(parameter_list), pointer :: sublist
-   integer :: p
-   character(:), allocatable :: f
+   type(parameter_list), pointer :: solver
 
-   !! Parameter lists come into existence well-defined and empty.
-   !! Define some parameters; note the different types and ranks.
-   call plist%set('page', 3)
-   call plist%set('size', 1.4)
-   call plist%set('color', 'blue')
-   call plist%set('boundingbox', [10,10,90,90])
-   call plist%set('crop', .true.)
+   call plist%set('mesh_file', 'mesh.exo')
+   solver => plist%sublist('solver')
+   call solver%set('tolerance', 1.0e-8_real64)
 
-   !! Replace an existing parameter value with a different value
-   !! of different type, but same rank.
-   call plist%set('size', 'default')
-
-   !! Retrieve a specific parameter value; its type must match P.
-   call plist%get('page', p)
-
-   !! Retrieve a parameter that is not defined;
-   !! it is created with the specified default value
-   call plist%get('font', f, default='courier')
-
-   !! Create a sublist parameter named 'picture'
-   sublist => plist%sublist('picture')
-
-   !! Define a parameter in the sublist
-   call sublist%set('origin', [1.0, 2.0])
-
-Instead of populating a parameter list through set calls, the parameters
-can be read from a JSON format text file. Suppose the file ``input.json``
-contains the following text:
+The call to :ref:`sublist <plist-sublist>` creates an empty sublist
+named ``solver``. We can
+create the same hierarchy by reading the following file, ``input.json``.
 
 .. code-block:: json
 
    {
-     "page": 3, "size": 1.4, "color": "blue",
-     "boundingbox": [10,10,90,90], "crop": true,
-     "picture": { "origin": [1.0, 2.0] }
+     "mesh_file": "mesh.exo",
+     "solver": { "tolerance": 1.0e-8 }
    }
 
-Then this code will populate a parameter list with the same values.
+To read the file, use the following code in place of the first example.
 
 .. code-block:: fortran
 
@@ -99,12 +93,33 @@ Then this code will populate a parameter list with the same values.
    character(:), allocatable :: errmsg
    integer :: unit
 
-   open(newunit=unit,file='input.json',status='old',action='read',access='stream')
+   open(newunit=unit, file='input.json', status='old', &
+        action='read', access='stream', form='unformatted')
    call parameter_list_from_json_stream(unit, plist, errmsg)
+   close(unit)
+   if (.not.associated(plist)) error stop errmsg
 
-The two approaches can be combined: a parameter list read from a file may
-be modified using ``set``, and additional parameters may be added from JSON
-input.
+In either case, the same code retrieves the solver settings.
+
+.. code-block:: fortran
+
+   block
+     use iso_fortran_env, only: real64
+     type(parameter_list), pointer :: settings
+     real(real64) :: tolerance
+     integer :: max_iterations
+
+     settings => plist%sublist('solver')
+     call settings%get('tolerance', tolerance)
+     call settings%get('max_iterations', max_iterations, default=100)
+   end block
+
+Both approaches give a tolerance of ``1.0e-8_real64``. Since
+``max_iterations`` is absent, ``get`` inserts it into the sublist and
+returns the default value of 100.
+
+If you read the list from the file, call ``deallocate(plist)`` when you
+have finished using it.
 
 The parameter_list derived type
 ===============================
@@ -114,12 +129,71 @@ structure.  It has the following properties.
 * Scalar assignment is defined for ``parameter_list`` variables with the
   expected semantics. The left-hand side is first deleted, and then defined
   with the same parameters and values as the right-hand side, becoming an
-  independent copy; see the caution_ below on derived type values.
+  independent copy. See `Copy semantics`_ for derived-type values.
 * The structure constructor ``parameter_list()`` evaluates to an empty
   parameter list, and ``parameter_list`` variables come into existence as
   empty parameter lists.
 * ``parameter_list`` objects are properly finalized when they are deallocated
   or otherwise cease to exist.
+
+Parameter names
+---------------
+
+A parameter name is a character string. Names are compared using Fortran
+character equality, so comparisons are case-sensitive and trailing blanks
+are insignificant. For example, ``'size'`` and ``'Size'`` are distinct names,
+whereas ``'size'`` and ``'size '`` refer to the same parameter.
+
+Names may contain spaces and punctuation. When constructing the JSON
+Pointer path of a sublist, ParameterList escapes ``~`` and ``/`` in the
+sublist name. See :ref:`set_path <plist-set-path>`.
+
+Copy semantics
+--------------
+
+``set`` stores a copy of the supplied value. Both ``get`` and ``get_any``
+return copies. For derived-type values, use ``get_any``. These copies have
+the semantics of Fortran sourced allocation.
+
+Allocatable components are copied independently. Pointer components,
+whether direct or indirect, retain their association with the original
+targets. The targets themselves are not copied.
+
+The same rules apply to stored values when assigning one parameter list
+to another. The list structure, including all sublists, is copied
+independently.
+
+.. caution::
+
+   If a pointer target is modified, the change is visible through all
+   copies that reference it. Deallocating the target invalidates those
+   references.
+
+Error handling
+--------------
+
+The ``set``, ``get``, ``get_any``, and ``sublist`` procedures accept two
+optional output arguments.
+
+* ``stat`` is a default integer, assigned zero on success and a nonzero
+  value on error.
+* ``errmsg`` is a deferred-length allocatable character variable, assigned
+  an explanatory message if an error occurs.
+
+If ``stat`` is absent, an error causes the library to write a diagnostic
+to the preconnected error unit and terminate execution. Supplying
+``errmsg`` alone does not prevent termination.
+
+In this example, the caller checks the status and uses the returned
+message to terminate execution if the lookup fails.
+
+.. code-block:: fortran
+
+   integer :: n, stat
+   character(:), allocatable :: errmsg
+
+   call plist%get('max_iterations', n, stat, errmsg)
+   if (stat /= 0) error stop errmsg
 
 Type-bound subroutines
 ----------------------
@@ -127,12 +201,7 @@ Type-bound subroutines
 In the signatures below, ``plist`` is a ``parameter_list`` object. Square
 brackets enclose optional arguments.
 
-Many of the following subroutines provide the optional intent-out arguments
-``stat`` and ``errmsg``. If ``stat`` is present, it is assigned 0 on success
-and a non-zero value on error. If an error occurs and ``errmsg`` is present,
-it is assigned an explanatory message. If ``stat`` is not present and an error
-occurs, the error message is written to the preconnected error unit and
-execution is terminated.
+.. _plist-set:
 
 .. method-doc::
 
@@ -140,11 +209,13 @@ execution is terminated.
 
    Define a parameter with the specified ``name`` and assign it the specified
    ``value``, which may be a scalar or rank-1 or rank-2 array of any type.
-   A copy of the value, created by sourced allocation, is stored
-   in the parameter list; see the caution_ below for derived type values.
+   The list stores a copy of the value. See `Copy semantics`_ for
+   derived-type values.
    If the parameter already exists, it must not be a sublist parameter and
    its existing value must have the same rank as ``value``, but not
    necessarily the same type; its value is overwritten with ``value``.
+
+.. _plist-get:
 
 .. method-doc::
 
@@ -168,29 +239,31 @@ execution is terminated.
    stored value. Use ``get_any`` when the type of the parameter value is not
    one of those handled by this method.
 
+.. _plist-get-any:
+
 .. method-doc::
 
    call plist%get_any(name, value [,stat [,errmsg]] [,default])
 
-   Retrieves the value of the parameter ``name``.  A copy of the value is
-   returned in ``value``, which is an allocatable ``class(*)`` variable or
-   rank-1 or rank-2 array.  This is a more general version of ``get`` that
-   can retrieve any type of parameter value. The drawback of ``get_any`` is
-   that application code must use a ``select type`` construct to access the
-   returned value, making it more cumbersome. If present, the optional
-   argument ``default`` must have the same rank as ``value``. If the named
-   parameter does not exist, it is created with the value prescribed by
-   ``default``, and that value is returned in ``value``.  It is an error if
-   the named parameter does not exist and ``default`` is not present. It is
-   an error if the named parameter is a sublist. It is an error if the rank
-   of ``value`` does not match that of the stored value of the named
-   parameter.
+   Retrieves a copy of the value of the parameter ``name`` in ``value``,
+   an allocatable ``class(*)`` scalar, vector, or matrix. Unlike ``get``,
+   ``get_any`` can retrieve values of any intrinsic or derived type. Use
+   a ``select type`` construct to access the returned value according to
+   its dynamic type.
+
+   If present, ``default`` must have the same rank as ``value``. If the
+   named parameter does not exist, it is created with the value of
+   ``default``, which is also returned in ``value``.
+
+   It is an error if the named parameter does not exist and ``default``
+   is absent, if the named parameter is a sublist, or if the rank of
+   ``value`` differs from that of the stored value.
 
 .. note::
-   Arrays returned by ``get`` and ``get_any`` will have the default index
-   lower bounds of 1 and not the lower bounds of the array passed to ``set``.
-   This is an unfortunate consequence of the semantics of array passing in
-   Fortran.
+   Arrays returned by ``get`` and ``get_any`` have lower bounds of 1,
+   regardless of the lower bounds of the array supplied to ``set``.
+
+.. _plist-set-path:
 
 .. method-doc::
 
@@ -204,15 +277,10 @@ execution is terminated.
    ``sublist`` appends ``/`` and the sublist parameter name to its parent
    path. Within a name, ``~`` is escaped as ``~0`` and ``/`` as ``~1``.
 
-   .. important::
-
-      This replaces the former JSONPath-style paths, such as ``$.solver``.
-      Code that passes a value to ``set_path`` must now supply a JSON Pointer,
-      such as ``/solver``. Code that consumes or displays values returned by
-      ``path()`` may also need to be updated for the new syntax.
-
 Type-bound functions
 --------------------
+
+.. _plist-sublist:
 
 .. method-doc::
 
@@ -223,12 +291,21 @@ Type-bound functions
    does not already exist. It is an error if the parameter exists but is
    not a sublist.
 
+   The parent list owns the sublist. Changes made through the returned
+   pointer modify the sublist in place. The caller must not deallocate
+   the pointer target. Destroying the parent list or replacing its contents
+   by assignment invalidates the pointer.
+
+.. _plist-is-parameter:
+
 .. method-doc::
 
    flag = plist%is_parameter(name)
 
    Returns true if there is a parameter with the given ``name``;
    otherwise false.
+
+.. _plist-is-sublist:
 
 .. method-doc::
 
@@ -237,12 +314,16 @@ Type-bound functions
    Returns true if there is a sublist parameter with the given ``name``;
    otherwise false.
 
+.. _plist-is-scalar:
+
 .. method-doc::
 
    flag = plist%is_scalar(name)
 
    Returns true if there is a scalar-valued parameter with the given ``name``;
    otherwise false.
+
+.. _plist-is-vector:
 
 .. method-doc::
 
@@ -251,6 +332,8 @@ Type-bound functions
    Returns true if there is a vector-valued parameter with the given ``name``;
    otherwise false.
 
+.. _plist-is-matrix:
+
 .. method-doc::
 
    flag = plist%is_matrix(name)
@@ -258,29 +341,21 @@ Type-bound functions
    Returns true if there is a matrix-valued parameter with the given ``name``;
    otherwise false.
 
+.. _plist-count:
+
 .. method-doc::
 
    n = plist%count()
 
    Returns the number of parameters stored in the parameter list.
 
+.. _plist-path:
+
 .. method-doc::
 
    path = plist%path()
 
-   Returns the path of the parameter list; see ``set_path``.
-
-.. caution::
-  :name: caution
-
-  Derived type values with pointer components, direct or indirect, require
-  careful handling. Values are stored as sourced-allocation copies of those
-  passed to ``set``. This makes a *shallow* copy of any direct or indirect
-  pointer component: the original pointer and its copy share the same target,
-  and no copy of the target is made. The same applies to ``parameter_list``
-  assignment, whose values in the left-hand side are sourced-allocation copies
-  of those in the right-hand side.
-
+   Returns the path of the parameter list; see :ref:`set_path <plist-set-path>`.
 
 The parameter_list_iterator derived type
 ========================================
@@ -288,7 +363,7 @@ Parameter values in a ``parameter_list`` can be accessed directly when their
 names are known. The ``parameter_list_iterator`` type provides an iterator for
 traversing the parameters, visiting each parameter exactly once. A
 ``parameter_list_iterator`` is positioned either at a specific parameter of its
-associated list, or at a distinguished end position (*the-end*).
+associated list or at the *end position*.
 
 Scalar assignment is defined for
 ``parameter_list_iterator`` objects. After assignment, the left-hand side
@@ -308,14 +383,16 @@ must not rely on any particular iteration order.
 Constructor
 -----------
 
+.. _parameter-list-iterator:
+
 .. method-doc::
 
    iter = parameter_list_iterator(plist [,sublists_only])
 
-   Returns an iterator positioned at the initial parameter of the parameter
-   list ``plist``, or the-end if the parameter list is empty. If the optional
-   logical argument ``sublists_only`` is present with value true, parameters
-   other than sublists are skipped by the iterator.
+   Returns an iterator positioned at the first parameter of ``plist``.
+   If ``sublists_only=.true.``, the iterator visits only sublists.
+   If there are no parameters to visit, the iterator starts at the
+   end position.
 
 Constructor expressions are used to initialize iterator objects:
 
@@ -328,25 +405,31 @@ Constructor expressions are used to initialize iterator objects:
 Type-bound subroutine
 ---------------------
 
+.. _iter-next:
+
 .. method-doc::
 
    call iter%next()
 
-   Advances the iterator to the next parameter in the list, or to the-end if
-   there are no more parameters remaining to be visited. If the iterator is
-   already at *the-end*, the call has no effect.
+   Advances the iterator to the next parameter or to the end position
+   if no parameters remain. If the iterator is already at the end
+   position, the call has no effect.
 
 Type-bound functions
 --------------------
 
-Unless otherwise noted, the following functions require that the iterator
-not be positioned at *the-end*.
+With the exception of :ref:`at_end() <iter-at-end>` and :ref:`count() <iter-count>`,
+the following functions require that the iterator be positioned at a parameter.
+
+.. _iter-at-end:
 
 .. method-doc::
 
    flag = iter%at_end()
 
-   Returns true if the iterator is positioned at the-end; otherwise false.
+   Returns true if the iterator is at the end position and false otherwise.
+
+.. _iter-name:
 
 .. method-doc::
 
@@ -354,11 +437,15 @@ not be positioned at *the-end*.
 
    Returns the name of the current parameter.
 
+.. _iter-is-sublist:
+
 .. method-doc::
 
    flag = iter%is_sublist()
 
    Returns true if the current parameter value is a sublist; otherwise false.
+
+.. _iter-is-scalar:
 
 .. method-doc::
 
@@ -367,12 +454,16 @@ not be positioned at *the-end*.
    Returns true if the current parameter has a scalar value; otherwise
    false.
 
+.. _iter-is-vector:
+
 .. method-doc::
 
    flag = iter%is_vector()
 
    Returns true if the current parameter has a rank-1 array value; otherwise
    false.
+
+.. _iter-is-matrix:
 
 .. method-doc::
 
@@ -381,12 +472,25 @@ not be positioned at *the-end*.
    Returns true if the current parameter has a rank-2 array value; otherwise
    false.
 
+.. note::
+
+   The pointers returned by ``sublist``, ``scalar``, ``vector``, ``matrix``, and
+   ``value`` refer to objects owned by the parameter list. The caller must
+   not deallocate their targets. Advancing the iterator leaves these
+   pointers valid. Replacing a stored value can invalidate pointers to it.
+   Destroying the list or replacing its contents by assignment invalidates
+   all pointers into the list.
+
+.. _iter-sublist:
+
 .. method-doc::
 
    sublist => iter%sublist()
 
    Returns a ``parameter_list`` pointer associated with the current parameter
    value if it is a sublist; otherwise it returns a ``null()`` pointer.
+
+.. _iter-scalar:
 
 .. method-doc::
 
@@ -395,12 +499,16 @@ not be positioned at *the-end*.
    Returns a ``class(*)`` pointer to the current parameter value if it is a
    scalar value; otherwise it returns a ``null()`` pointer.
 
+.. _iter-vector:
+
 .. method-doc::
 
    vector => iter%vector()
 
    Returns a ``class(*)`` rank-1 array pointer to the current parameter value
    if it is a vector value; otherwise it returns a ``null()`` pointer.
+
+.. _iter-matrix:
 
 .. method-doc::
 
@@ -409,34 +517,36 @@ not be positioned at *the-end*.
    Returns a ``class(*)`` rank-2 array pointer to the current parameter value
    if it is a matrix value; otherwise it returns a ``null()`` pointer.
 
+.. _iter-count:
+
 .. method-doc::
 
    n = iter%count()
 
    Returns the number of remaining parameters, including the current one.
+   Returns zero at the end position. If the iterator was constructed
+   with ``sublists_only=.true.``, only sublists are counted.
 
-Parameter list values are stored internally in objects of class
-``parameter_value``. There are four different concrete extensions of this
-abstract type: ``any_scalar``, which stores a scalar value of any intrinsic
-or derived type; ``any_vector``, which stores a rank-1 array value of any
-intrinsic or derived type; ``any_matrix``, which stores a rank-2 array value
-of any intrinsic or derived type; and ``parameter_list`` itself. This internal
-implementation detail is typically not relevant to users; all of the procedures
-described so far hide this detail, for example. The following procedure is
-the exception.
+.. _iter-value:
 
 .. method-doc::
 
    value => iter%value()
 
-   Returns a ``class(parameter_value)`` pointer to an object that holds
-   the value of the current parameter. The iterator must not be positioned
-   at the-end. A ``select type`` construct with type-guard blocks for each
-   possible dynamic type is required to access the value. In most cases, the
-   preceding functions are more convenient. For example, with sublists it is
-   easier to use the ``is_sublist`` method to identify whether the current
-   parameter is a sublist, and if so use the ``sublist`` method to access the
-   sublist.
+   Returns a ``class(parameter_value)`` pointer to the object holding
+   the current parameter value. The abstract type ``parameter_value``
+   has four concrete extensions:
+
+   * ``any_scalar`` — a scalar of any intrinsic or derived type
+   * ``any_vector`` — a rank-1 array of any intrinsic or derived type
+   * ``any_matrix`` — a rank-2 array of any intrinsic or derived type
+   * ``parameter_list`` — a sublist
+
+   Use a ``select type`` construct to distinguish among these types and
+   access the stored value.
+
+   When the category of the parameter value is known, use ``scalar``,
+   ``vector``, ``matrix``, or ``sublist`` to access it directly.
 
 Parameter list input/output using JSON
 ======================================
@@ -461,18 +571,39 @@ represented quite naturally as JSON text, subject to the following restrictions:
     represent an array parameter value, the values in a JSON array are
     restricted to scalars of the same primitive type or such JSON arrays
     themselves. Nesting, however, is limited to 1 level (rank-2 arrays)
-    and the sub-arrays must all have the same length. The values are listed
-    in Fortran array element order. In other words, JSON arrays are limited
-    to structures that correspond exactly to a rank-1 or rank-2 Fortran array
-    of intrinsic type. JSON generally allows jagged arrays of any JSON values,
-    possibly of differing types.
+    and the sub-arrays must all have the same length. The resulting array
+    must correspond to a rank-1 or rank-2 Fortran array of intrinsic type.
+    JSON generally allows jagged arrays of any JSON values, possibly of
+    differing types.
   * A *value* may also be a JSON object that represents a parameter sublist.
-  * Null values (the token ``null``) are not allowed.
+  * The reader rejects null values (the token ``null``).
   * 0-sized arrays are not allowed.
 
 * Stream input allows comments, including text from ``//`` to the end of the
   line.
 
+For rank-2 arrays, each inner JSON array represents a column of the
+Fortran matrix. For example, the :math:`2 \times 3` matrix
+
+.. math::
+
+   \begin{pmatrix}
+   1 & 3 & 5 \\
+   2 & 4 & 6
+   \end{pmatrix}
+
+constructed in Fortran as
+
+.. code-block:: fortran
+
+   integer :: a(2,3)
+   a = reshape([1, 2, 3, 4, 5, 6], [2, 3])
+
+has the JSON representation
+
+.. code-block:: json
+
+   [[1, 2], [3, 4], [5, 6]]
 
 The ``parameter_list_json`` module provides the following procedures for
 creating a parameter list object from JSON text and for producing a JSON
@@ -480,21 +611,35 @@ text representation of a parameter list object.
 
 .. note::
 
-   The JSON reader stores booleans as default-kind logicals, integers as
-   default-kind integers, and real numbers as ``real(real64)``. Integers outside
-   the default integer range produce an input error, including in arrays.
+   JSON does not preserve Fortran kind information. ParameterList stores
+   JSON booleans as default-kind logicals, integers as default-kind
+   integers, and real numbers as ``real(real64)``.
+
+   fYAJL passes integers to ParameterList as ``integer(int64)``.
+   ParameterList checks that each value fits in a default integer before
+   converting it. An out-of-range value causes an input error, including
+   when it occurs in an array.
+
+The procedures
+:ref:`parameter_list_from_json_stream <parameter-list-from-json-stream>` and
+:ref:`parameter_list_from_json_string <parameter-list-from-json-string>`
+allocate a new parameter list and return
+a pointer to it in the ``type(parameter_list)`` pointer argument ``plist``.
+The caller is responsible for deallocating the list when it is no longer
+needed. On error, ``plist`` is unassociated and the deferred-length
+allocatable character argument ``errmsg`` contains an explanatory message.
+
+.. _parameter-list-from-json-stream:
 
 .. method-doc::
 
    call parameter_list_from_json_stream(unit, plist, errmsg)
 
-   Reads JSON text from the given logical ``unit``, which must be connected for
-   unformatted stream access, and creates the corresponding parameter list, as
-   described above. The intent-out ``type(parameter_list)`` pointer argument
-   ``plist`` returns the created parameter list. An unassociated return value
-   indicates an error, in which case errmsg is assigned an explanatory message.
-   The stream must contain one complete JSON object, with optional whitespace
-   and comments before and after it.
+   Reads one complete JSON object from ``unit``, which must be connected
+   for unformatted stream access. The stream may contain whitespace and
+   comments before and after the object.
+
+.. _parameter-list-from-json-stream-with-path:
 
 .. method-doc::
 
@@ -506,28 +651,37 @@ text representation of a parameter list object.
    empty string. Changing the root path later leaves existing sublist paths
    unchanged.
 
+.. _parameter-list-from-json-string:
+
 .. method-doc::
 
    call parameter_list_from_json_string(string, plist, errmsg)
 
    Reads one complete JSON object from the character variable ``string``.
 
+.. _parameters-from-json-stream:
+.. _parameters-from-json-string:
+
 .. method-doc::
 
    call parameters_from_json_stream(unit, plist, stat, errmsg)
-
-   This differs from ``parameter_list_from_json_stream`` in that ``plist``
-   is an intent-inout variable and the parameters read from the stream are
-   *added* to ``plist``. In the event of an error, the integer ``stat``
-   returns a non-zero value, and the allocatable deferred-length character
-   argument ``errmsg`` is assigned an explanatory error message.
-
-.. method-doc::
-
    call parameters_from_json_string(string, plist, stat, errmsg)
 
-   Does exactly the same thing as ``parameters_from_json_stream`` except that
-   the JSON text is read from the character variable ``string``.
+   Both procedures read one JSON object and add its parameters to the
+   existing list ``plist``. The first reads from a unit connected for
+   unformatted stream access and accepts comments. The second reads from
+   the character variable ``string`` and does not accept comments.
+
+   Each name must be unique within its containing list. A name that
+   already exists in the list or appears twice in the same JSON object
+   causes an error. The existing value is preserved.
+
+   On success, the integer ``stat`` is zero. On error, ``stat`` is nonzero
+   and the deferred-length allocatable character argument ``errmsg``
+   contains an explanatory message. Parameters added before the error
+   remain in ``plist``.
+
+.. _parameter-list-to-json:
 
 .. method-doc::
 
@@ -535,16 +689,30 @@ text representation of a parameter list object.
 
    Writes the JSON text representation of the parameter list ``plist``
    to ``unit``, which must be connected for formatted write access.
-   Values other than sublists must be intrinsic types representable in JSON:
-   logical, integer, real, or character.
+   Apart from sublists, the writer supports scalars, vectors, and matrices
+   of type ``integer(int32)``, ``integer(int64)``, ``real(real32)``,
+   ``real(real64)``, default logical, or default character.
+
+   The writer makes a best effort to represent the entire list. It writes
+   ``null`` for values of unsupported types or kinds, for NaNs, and for
+   positive and negative infinity. In arrays, the writer substitutes
+   ``null`` element by element, preserving the shape and the remaining
+   values. For example, a vector containing 1.0, a NaN, and 2.0 can be
+   written as ``[1.0, null, 2.0]``.
+
+   Output containing ``null`` is useful for inspection. The ParameterList
+   JSON reader rejects it because a parameter list has no null value.
+
    The writer escapes quotation marks, backslashes, and control characters
    in both parameter names and string values. Set ``compact=.true.`` to
    write a single line without indentation.
 
    By default, the writer uses ``ES24.16E3`` with a decimal point and
-   round-to-nearest conversion. The 17 significant digits preserve binary64
-   precision and the three-digit exponent field retains the ``E`` for values
-   such as ``1.0e100``. Use ``real_fmt`` to supply a different edit descriptor.
+   round-to-nearest conversion. The 17 significant digits are sufficient
+   to recover a finite binary64 value on a round trip with correctly
+   rounded conversion. The three-digit exponent field retains the ``E``
+   for values such as ``1.0e100``. Use ``real_fmt`` to supply a different
+   edit descriptor. Writing fewer significant digits may reduce precision.
 
    .. note::
       JSON is very strict about the syntax of a real number. In particular, the
@@ -552,23 +720,3 @@ text representation of a parameter list object.
       edit descriptors (depending on compiler) the output will not be strictly
       valid JSON. For example, outputting ``1.`` or ``.1`` instead of ``1.0``
       or ``0.1``.
-
-Petaca version history
-======================
-New in v24.12
-
-* Expanded Complex Support: Support for 32 and 64-bit complex arguments has been added to the generic ``get`` subroutine.
-
-* Set Subroutine: The ``set`` subroutine has always supported arguments of any type.
-
-New in v23.12
-
-* Argument Reordering: The optional default argument for ``get`` and ``get_any`` has been moved to the last position.
-
-  - Update Requirement: Applications passing this argument without the ``default=`` keyword will need to be updated.
-
-  - Benefit: This allows the use of ``stat`` and ``errmsg`` arguments without needing keywords, making usage less verbose.
-
-* Renamed Procedures: To more accurately reflect their meaning, ``name`` and ``set_name`` have been renamed to ``path`` and ``set_path``.
-
-* JSON Enhancements: Optional arguments ``real_fmt`` and ``compact`` were added to the ``parameter_list_to_json`` subroutine.

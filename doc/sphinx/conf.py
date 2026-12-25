@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent / "_ext"))
 extensions = ["method_doc"]
 
-project = "Parameter List"
+project = "ParameterList"
 author = "Neil N. Carlson"
 copyright = "2018–2026, Neil N. Carlson"
 html_theme = "furo"

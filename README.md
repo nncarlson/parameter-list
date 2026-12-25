@@ -1,6 +1,6 @@
 # ParameterList
 
-ParameterList is a pure Fortran library providing a hierarchical, type-safe
+ParameterList is a Fortran library providing a hierarchical, type-safe
 container of named values for passing configuration options and structured
 input data between software components.
 
@@ -43,13 +43,13 @@ was originally developed as part of [Petaca](https://github.com/nncarlson/petaca
 - **Defaults:** retrieve a value with a default that is inserted into the list
   when the parameter is absent.
 - **Iteration:** traverse parameters without knowing their names in advance.
-- **JSON input/output:** read from strings or streams and write lists whose
-  values are representable in the supported JSON subset.
+- **JSON input/output:** read parameter lists from strings or streams and
+  write them as JSON.
 
-JSON arrays must be homogeneous, rectangular, and of rank one or two.
-The JSON interface rejects null values, empty arrays, and arrays of objects.
-Parameter lists can store complex and derived-type values, but the JSON
-interface cannot represent them. See the
+On input, JSON arrays must be homogeneous, rectangular, and of rank one
+or two. The reader rejects null values, empty arrays, and arrays of objects.
+The writer substitutes `null` for unsupported values, including complex
+numbers, derived-type values, and nonfinite real numbers. See the
 [User Guide](doc/sphinx/parameter_lists.rst#parameter-list-inputoutput-using-json)
 for the complete mapping and numeric-kind rules.
 

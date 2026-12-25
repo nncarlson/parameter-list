@@ -66,10 +66,8 @@
 !!  CALL PARAMETER_LIST_TO_JSON (PLIST, UNIT)
 !!
 !!  Writes the parameter list.  UNIT must be connected to a file for formatted
-!!  write access.  The output is valid JSON output and, aside from issues
-!!  related to ascii-binary conversion of floating point numbers, be an exact
-!!  representation of the parameter list, in the sense that a parameter list
-!!  created from the file should be equivalent to the original.
+!!  write access. Unsupported values and nonfinite reals are written as
+!!  JSON null, including individual array elements. The reader rejects null.
 !!
 !! NOTES
 !!
@@ -936,6 +934,7 @@ contains
   end subroutine
 
   subroutine write_cstar_rank0(value, unit, rfmt)
+    use, intrinsic :: ieee_arithmetic, only: ieee_is_finite
     class(*), intent(in) :: value
     integer, intent(in) :: unit
     character(*), intent(in) :: rfmt
@@ -945,9 +944,17 @@ contains
     type is (integer(int64))
       write(unit,'(i0)',advance='no') value
     type is (real(real32))
-      write(unit,rfmt,advance='no') value
+      if (ieee_is_finite(value)) then
+        write(unit,rfmt,advance='no') value
+      else
+        write(unit,'(a)',advance='no') 'null'
+      end if
     type is (real(real64))
-      write(unit,rfmt,advance='no') value
+      if (ieee_is_finite(value)) then
+        write(unit,rfmt,advance='no') value
+      else
+        write(unit,'(a)',advance='no') 'null'
+      end if
     type is (logical)
       if (value) then
         write(unit,'("true")',advance='no')
@@ -957,7 +964,7 @@ contains
     type is (character(*))
       call write_json_string(value, unit)
     class default
-      write(unit,'(a)',advance='no') '???' !TODO: should this be an error instead?
+      write(unit,'(a)',advance='no') 'null'
     end select
   end subroutine
 
@@ -999,8 +1006,7 @@ contains
 !
 !  !! Write the unlimited polymorphic VALUE to the given logical UNIT. Works for
 !  !! scalars, and rank-1 or rank-2 arrays of common intrinsic types. Values are
-!  !! written in a format compatible with JSON. Other types are written as ???
-!  !! (TODO: should this be an error?).
+!  !! written in a format compatible with JSON. Other types are written as null.
 !
 !  recursive subroutine write_cstar(value, unit, rfmt, pretty)
 !
