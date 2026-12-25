@@ -64,7 +64,7 @@ Use `-DCMAKE_PREFIX_PATH=/path/to/fyajl` to locate an installation built
 with a compatible Fortran compiler. To build offline from a local checkout
 of v2.1.1, use `FETCH` with `-DFETCHCONTENT_SOURCE_DIR_FYAJL=/path/to/fyajl`.
 
-Standalone builds install fetched fYAJL alongside Parameter List. This can
+CMake installs fetched fYAJL alongside Parameter List. This can
 replace an existing fYAJL in the destination prefix. To reuse that installation,
 set `CMAKE_INSTALL_PREFIX` at configure time and select `SYSTEM`. A prefix passed
 only to `cmake --install` does not affect the earlier dependency search.
@@ -77,8 +77,8 @@ After a standalone build, install to a prefix of your choice.
 cmake --install build --prefix /path/to/install
 ```
 
-The default build produces a static library. Configure with
-`-DBUILD_SHARED_LIBS=ON` for a shared library. The installation includes the
+The default standalone build produces a shared library. Configure with
+`-DBUILD_SHARED_LIBS=OFF` for a static library. The installation includes the
 Fortran modules, CMake package files, and licenses. Use a compatible Fortran
 compiler and module naming convention in the consuming project.
 
@@ -112,8 +112,11 @@ target_link_libraries(myapp PRIVATE ParameterList::parameter_list)
 
 The library supplies the module search path for `parameter_list_type` and
 `parameter_list_json`. Embedded builds inherit the parent's settings for
-position-independent code and build only the library by default. They add
-no installation rules to the parent project.
+position-independent code and build only the library by default.
+
+Installing the parent project also installs ParameterList and any fYAJL
+it fetched. Use `add_subdirectory(external/parameter-list EXCLUDE_FROM_ALL)`
+to omit both from the parent installation.
 
 To include the tests, set `PARAMETER_LIST_BUILD_TESTING` to `ON` before
 `add_subdirectory()`. You can then run them from the library's build directory
