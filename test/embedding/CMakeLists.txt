@@ -1,0 +1,21 @@
+cmake_minimum_required(VERSION 3.21)
+project(ParameterListParent LANGUAGES Fortran)
+
+enable_testing()
+option(EXCLUDE_PARAMETER_LIST "Exclude ParameterList from the parent installation" OFF)
+if(EXCLUDE_PARAMETER_LIST)
+  add_subdirectory(../.. parameter-list EXCLUDE_FROM_ALL)
+else()
+  add_subdirectory(../.. parameter-list)
+endif()
+
+if(TARGET parameter_list_example OR TARGET json_input_example OR TARGET parameter-list-doc)
+  message(FATAL_ERROR "Embedding ParameterList added standalone targets")
+endif()
+if(NOT PARAMETER_LIST_BUILD_TESTING AND TARGET parameter_list_json)
+  message(FATAL_ERROR "Embedding ParameterList enabled its tests by default")
+endif()
+
+add_executable(consumer ../packaging/consumer.f90)
+target_link_libraries(consumer PRIVATE ParameterList::parameter_list)
+add_test(NAME consumer COMMAND consumer)
