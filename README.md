@@ -26,9 +26,9 @@ was originally developed as part of [Petaca](https://github.com/nncarlson/petaca
 
 ## Documentation
 
-- [User Guide](doc/sphinx/parameter_lists.rst): value types, access methods,
+- [User Guide](https://nncarlson.github.io/parameter-list/parameter_lists.html): value types, access methods,
   iteration, error handling, and JSON input/output.
-- [Installation Guide](doc/sphinx/installation_guide.rst): building with
+- [Installation Guide](https://nncarlson.github.io/parameter-list/installation_guide.html): building with
   CMake or fpm, selecting fYAJL, and using an installed library.
 - [Examples](example): constructing lists in Fortran and reading JSON input.
 
@@ -50,7 +50,7 @@ On input, JSON arrays must be homogeneous, rectangular, and of rank one
 or two. The reader rejects null values, empty arrays, and arrays of objects.
 The writer substitutes `null` for unsupported values, including complex
 numbers, derived-type values, and nonfinite real numbers. See the
-[User Guide](doc/sphinx/parameter_lists.rst#parameter-list-inputoutput-using-json)
+[User Guide](https://nncarlson.github.io/parameter-list/parameter_lists.html#parameter-list-input-output-using-json)
 for the complete mapping and numeric-kind rules.
 
 ## Quick Start
@@ -112,7 +112,7 @@ input. Both supported build systems can obtain fYAJL automatically.
 - With the **Fortran Package Manager (fpm)**, declare ParameterList as a
   Git or local path dependency in `fpm.toml`.
 
-See the [Installation Guide](doc/sphinx/installation_guide.rst) for build
+See the [Installation Guide](https://nncarlson.github.io/parameter-list/installation_guide.html) for build
 and test commands, dependency selection, and project integration.
 
 ## Questions and Bug Reports
