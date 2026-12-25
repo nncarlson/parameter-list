@@ -26,24 +26,39 @@ program test_any_vector_type
 
   use parameter_list_type
   use,intrinsic :: iso_fortran_env, only: int32, int64, real32, real64
-
-  integer :: stat = 0
+  use test_support
+  implicit none
 
   call test_set_get_int32
+  call report_case('any_vector / integer(int32)')
   call test_set_get_int64
+  call report_case('any_vector / integer(int64)')
   call test_set_get_real32
+  call report_case('any_vector / real(real32)')
   call test_set_get_real64
+  call report_case('any_vector / real(real64)')
   call test_set_get_cmplx32
+  call report_case('any_vector / complex(real32)')
   call test_set_get_cmplx64
+  call report_case('any_vector / complex(real64)')
   call test_set_get_logical
+  call report_case('any_vector / logical')
   call test_set_get_character
+  call report_case('any_vector / character')
   call test_get_value
+  call report_case('any_vector / polymorphic retrieval')
   call test_value_ptr
+  call report_case('any_vector / pointer access')
   call test_derived_type_value
+  call report_case('any_vector / derived type')
   call test_assignment
+  call report_case('any_vector / assignment')
+  call test_allocatable_component
+  call report_case('any_vector / allocatable component')
   call test_shallow_assignment
+  call report_case('any_vector / pointer components')
 
-  if (stat /= 0) stop 1
+  call finish()
 
 contains
 
@@ -57,31 +72,19 @@ contains
     x = any_vector([5_int32, 7_int32])  ! constructor
 
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_int32 failed test 1')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_int32 failed test 1b')
-    else
-      if (size(val) /= 2) then
-        call write_fail('test_set_get_int32 failed test 1c')
-      else
-        if (any(val /= [5,7])) call write_fail('test_set_get_int32 failed test 2')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 2, 'Incorrect result shape')) return
+    if (.not.check(all(val == [5,7]), 'Constructor value was not retrieved correctly')) return
     call x%get_value(bad, errc)
-    if (.not.errc) call write_fail('test_set_get_int32 failed test 3')
+    if (.not.check(errc, 'get_value accepted an incompatible type')) return
 
     call x%set_value([11_int32]) ! overwrite
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_int32 failed test 4')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_int32 failed test 4b')
-    else
-      if (size(val) /= 1) then
-        call write_fail('test_set_get_int32 failed test 4c')
-      else
-        if (any(val /= [11])) call write_fail('test_set_get_int32 failed test 5')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 1, 'Incorrect result shape')) return
+    if (.not.check(all(val == [11]), 'Overwritten value was not retrieved correctly')) return
 
   end subroutine
 
@@ -95,31 +98,19 @@ contains
     x = any_vector([5_int64, 7_int64])  ! constructor
 
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_int64 failed test 1')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_int64 failed test 1b')
-    else
-      if (size(val) /= 2) then
-        call write_fail('test_set_get_int64 failed test 1c')
-      else
-        if (any(val /= [5,7])) call write_fail('test_set_get_int64 failed test 2')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 2, 'Incorrect result shape')) return
+    if (.not.check(all(val == [5,7]), 'Constructor value was not retrieved correctly')) return
     call x%get_value(bad, errc)
-    if (.not.errc) call write_fail('test_set_get_int64 failed test 3')
+    if (.not.check(errc, 'get_value accepted an incompatible type')) return
 
     call x%set_value([11_int64]) ! overwrite
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_int64 failed test 4')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_int64 failed test 4b')
-    else
-      if (size(val) /= 1) then
-        call write_fail('test_set_get_int64 failed test 4c')
-      else
-        if (any(val /= [11])) call write_fail('test_set_get_int64 failed test 5')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 1, 'Incorrect result shape')) return
+    if (.not.check(all(val == [11]), 'Overwritten value was not retrieved correctly')) return
 
   end subroutine
 
@@ -133,31 +124,19 @@ contains
     x = any_vector([5.0_real32, 7.0_real32])  ! constructor
 
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_real32 failed test 1')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_real32 failed test 1b')
-    else
-      if (size(val) /= 2) then
-        call write_fail('test_set_get_real32 failed test 1c')
-      else
-        if (any(val /= [5.0,7.0])) call write_fail('test_set_get_real32 failed test 2')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 2, 'Incorrect result shape')) return
+    if (.not.check(all(val == [5.0,7.0]), 'Constructor value was not retrieved correctly')) return
     call x%get_value(bad, errc)
-    if (.not.errc) call write_fail('test_set_get_real32 failed test 3')
+    if (.not.check(errc, 'get_value accepted an incompatible type')) return
 
     call x%set_value([11.0_real32]) ! overwrite
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_real32 failed test 4')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_real32 failed test 4b')
-    else
-      if (size(val) /= 1) then
-        call write_fail('test_set_get_real32 failed test 4c')
-      else
-        if (any(val /= [11.0])) call write_fail('test_set_get_real32 failed test 5')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 1, 'Incorrect result shape')) return
+    if (.not.check(all(val == [11.0]), 'Overwritten value was not retrieved correctly')) return
 
   end subroutine
 
@@ -171,31 +150,19 @@ contains
     x = any_vector([5.0_real64, 7.0_real64])  ! constructor
 
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_real64 failed test 1')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_real64 failed test 1b')
-    else
-      if (size(val) /= 2) then
-        call write_fail('test_set_get_real64 failed test 1c')
-      else
-        if (any(val /= [5.0,7.0])) call write_fail('test_set_get_real64 failed test 2')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 2, 'Incorrect result shape')) return
+    if (.not.check(all(val == [5.0,7.0]), 'Constructor value was not retrieved correctly')) return
     call x%get_value(bad, errc)
-    if (.not.errc) call write_fail('test_set_get_real64 failed test 3')
+    if (.not.check(errc, 'get_value accepted an incompatible type')) return
 
     call x%set_value([11.0_real64]) ! overwrite
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_real64 failed test 4')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_real64 failed test 4b')
-    else
-      if (size(val) /= 1) then
-        call write_fail('test_set_get_real64 failed test 4c')
-      else
-        if (any(val /= [11.0])) call write_fail('test_set_get_real64 failed test 5')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 1, 'Incorrect result shape')) return
+    if (.not.check(all(val == [11.0]), 'Overwritten value was not retrieved correctly')) return
 
   end subroutine
 
@@ -210,32 +177,20 @@ contains
     x = any_vector(src)  ! constructor
 
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_cmplx32 failed test 1')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_cmplx32 failed test 1b')
-    else
-      if (size(val) /= 2) then
-        call write_fail('test_set_get_cmplx32 failed test 1c')
-      else
-        if (any(val /= src)) call write_fail('test_set_get_cmplx32 failed test 2')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 2, 'Incorrect result shape')) return
+    if (.not.check(all(val == src), 'Constructor value was not retrieved correctly')) return
     call x%get_value(bad, errc)
-    if (.not.errc) call write_fail('test_set_get_cmplx32 failed test 3')
+    if (.not.check(errc, 'get_value accepted an incompatible type')) return
 
     src = [cmplx(5,6,kind=real32)]
     call x%set_value(src) ! overwrite
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_cmplx32 failed test 4')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_cmplx32 failed test 4b')
-    else
-      if (size(val) /= 1) then
-        call write_fail('test_set_get_cmplx32 failed test 4c')
-      else
-        if (any(val /= src)) call write_fail('test_set_get_cmplx32 failed test 5')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 1, 'Incorrect result shape')) return
+    if (.not.check(all(val == src), 'Overwritten value was not retrieved correctly')) return
 
   end subroutine
 
@@ -250,32 +205,20 @@ contains
     x = any_vector(src)  ! constructor
 
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_cmplx64 failed test 1')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_cmplx64 failed test 1b')
-    else
-      if (size(val) /= 2) then
-        call write_fail('test_set_get_cmplx64 failed test 1c')
-      else
-        if (any(val /= src)) call write_fail('test_set_get_cmplx64 failed test 2')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 2, 'Incorrect result shape')) return
+    if (.not.check(all(val == src), 'Constructor value was not retrieved correctly')) return
     call x%get_value(bad, errc)
-    if (.not.errc) call write_fail('test_set_get_cmplx64 failed test 3')
+    if (.not.check(errc, 'get_value accepted an incompatible type')) return
 
     src = [cmplx(5,6,kind=real64)]
     call x%set_value(src) ! overwrite
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_cmplx64 failed test 4')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_cmplx64 failed test 4b')
-    else
-      if (size(val) /= 1) then
-        call write_fail('test_set_get_cmplx64 failed test 4c')
-      else
-        if (any(val /= src)) call write_fail('test_set_get_cmplx64 failed test 5')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 1, 'Incorrect result shape')) return
+    if (.not.check(all(val == src), 'Overwritten value was not retrieved correctly')) return
 
   end subroutine
 
@@ -289,31 +232,19 @@ contains
     x = any_vector([.true.,.false.])  ! constructor
 
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_logical failed test 1')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_logical failed test 1b')
-    else
-      if (size(val) /= 2) then
-        call write_fail('test_set_get_logical failed test 1c')
-      else
-        if (any(val .neqv. [.true.,.false.])) call write_fail('test_set_get_logical failed test 2')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 2, 'Incorrect result shape')) return
+    if (.not.check(all(val .eqv. [.true.,.false.]), 'Constructor value was not retrieved correctly')) return
     call x%get_value(bad, errc)
-    if (.not.errc) call write_fail('test_set_get_logical failed test 3')
+    if (.not.check(errc, 'get_value accepted an incompatible type')) return
 
     call x%set_value([.false.]) ! overwrite
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_logical failed test 4')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_logical failed test 4b')
-    else
-      if (size(val) /= 1) then
-        call write_fail('test_set_get_logical failed test 4c')
-      else
-        if (any(val .neqv. [.false.])) call write_fail('test_set_get_logical failed test 5')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 1, 'Incorrect result shape')) return
+    if (.not.check(all(val .eqv. [.false.]), 'Overwritten value was not retrieved correctly')) return
 
   end subroutine
 
@@ -327,31 +258,21 @@ contains
     x = any_vector(['foo','bar'])  ! constructor
 
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_character failed test 1')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_character failed test 1b')
-    else
-      if (size(val) /= 2) then
-        call write_fail('test_set_get_character failed test 1c')
-      else
-        if (any(val /= ['foo','bar'])) call write_fail('test_set_get_character failed test 2')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 2, 'Incorrect result shape')) return
+    if (.not.check(len(val) == 3, 'Incorrect character length')) return
+    if (.not.check(all(val == ['foo','bar']), 'Constructor value was not retrieved correctly')) return
     call x%get_value(bad, errc)
-    if (.not.errc) call write_fail('test_set_get_character failed test 3')
+    if (.not.check(errc, 'get_value accepted an incompatible type')) return
 
     call x%set_value(['fubar']) ! overwrite
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_character failed test 4')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_character failed test 4b')
-    else
-      if (size(val) /= 1) then
-        call write_fail('test_set_get_character failed test 4c')
-      else
-        if (any(val /= ['fubar'])) call write_fail('test_set_get_character failed test 5')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 1, 'Incorrect result shape')) return
+    if (.not.check(len(val) == 5, 'Incorrect character length')) return
+    if (.not.check(all(val == ['fubar']), 'Overwritten value was not retrieved correctly')) return
 
   end subroutine
 
@@ -362,54 +283,39 @@ contains
 
     call x%set_value([1,2,3])
     call x%get_value(val)
-    if (.not.allocated(val)) then
-      call write_fail('test_get_value failed test 1b')
-    else
-      if (size(val) /= 3) then
-        call write_fail('test_get_value failed test 1c')
-      else
-        select type (val)
-        type is (integer)
-          if (any(val /= [1,2,3])) call write_fail('test_get_value failed test 1')
-        class default
-          call write_fail('test_get_value failed test 2')
-        end select
-      end if
-    end if
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 3, 'Incorrect result shape')) return
+    select type (val)
+    type is (integer)
+      if (.not.check(all(val == [1,2,3]), 'Incorrect integer value')) return
+    class default
+      call fail('Expected integer')
+      return
+    end select
 
     call x%set_value([1.0,3.14])
     call x%get_value(val)
-    if (.not.allocated(val)) then
-      call write_fail('test_get_value failed test 3b')
-    else
-      if (size(val) /= 2) then
-        call write_fail('test_get_value failed test 3c')
-      else
-        select type (val)
-        type is (real)
-          if (any(val /= [1.0,3.14])) call write_fail('test_get_value failed test 3')
-        class default
-          call write_fail('test_get_value failed test 4')
-        end select
-      end if
-    end if
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 2, 'Incorrect result shape')) return
+    select type (val)
+    type is (real)
+      if (.not.check(all(val == [1.0,3.14]), 'Incorrect real value')) return
+    class default
+      call fail('Expected real')
+      return
+    end select
 
     call x%set_value(['biz','bat'])
     call x%get_value(val)
-    if (.not.allocated(val)) then
-      call write_fail('test_get_value failed test 5b')
-    else
-      if (size(val) /= 2) then
-        call write_fail('test_get_value failed test 5c')
-      else
-        select type (val)
-        type is (character(*))
-          if (any(val /= ['biz','bat'])) call write_fail('test_get_value failed test 5')
-        class default
-          call write_fail('test_get_value failed test 6')
-        end select
-      end if
-    end if
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(size(val) == 2, 'Incorrect result shape')) return
+    select type (val)
+    type is (character(*))
+      if (.not.check(all(val == ['biz','bat']), 'Incorrect character(*) value')) return
+    class default
+      call fail('Expected character(*)')
+      return
+    end select
 
   end subroutine
 
@@ -422,27 +328,30 @@ contains
     val => x%value_ptr()
     select type (val)
     type is (integer)
-      if (any(val /= [1,2,3])) call write_fail('test_value_ptr failed test 1')
+      if (.not.check(all(val == [1,2,3]), 'Incorrect integer value')) return
     class default
-      call write_fail('test_value_ptr failed test 2')
+      call fail('Expected integer')
+      return
     end select
 
     call x%set_value([1.0,3.14])
     val => x%value_ptr()
     select type (val)
     type is (real)
-      if (any(val /= [1.0,3.14])) call write_fail('test_value_ptr failed test 3')
+      if (.not.check(all(val == [1.0,3.14]), 'Incorrect real value')) return
     class default
-      call write_fail('test_value_ptr failed test 4')
+      call fail('Expected real')
+      return
     end select
 
     call x%set_value(['biz','bat'])
     val => x%value_ptr()
     select type (val)
     type is (character(*))
-      if (any(val /= ['biz','bat'])) call write_fail('test_get_value failed test 5')
+      if (.not.check(all(val == ['biz','bat']), 'Incorrect character(*) value')) return
     class default
-      call write_fail('test_get_value failed test 6')
+      call fail('Expected character(*)')
+      return
     end select
 
   end subroutine
@@ -461,18 +370,20 @@ contains
     call x%get_value(val)
     select type (val)
     type is (point)
-      if (any(val%x /= [1.0,3.0]) .or. any(val%y /= [2.0,4.0])) call write_fail('test_derived_type_value failed test 1')
+      if (.not.check(all(val%x == [1.0,3.0]) .and. all(val%y == [2.0,4.0]), 'Incorrect point coordinates')) return
     class default
-      call write_fail('test_derived_type_value failed test 2')
+      call fail('Expected point')
+      return
     end select
 
     call x%set_value([point(0.0,0.0)])
     ptr => x%value_ptr()
     select type (ptr)
     type is (point)
-      if (ptr(1)%x /= 0.0 .or. ptr(1)%y /= 0.0) call write_fail('test_derived_type_value failed test 3')
+      if (.not.check(ptr(1)%x == 0.0 .and. ptr(1)%y == 0.0, 'Incorrect point coordinates')) return
     class default
-      call write_fail('test_derived_type_value failed test 4')
+      call fail('Expected point')
+      return
     end select
 
   end subroutine
@@ -495,11 +406,11 @@ contains
     y = x
     call x%set_value([3.14])
     call y%get_value(ival, errc)
-    if (errc) call write_fail('test_assignment failed test 1')
-    if (any(ival /= [1,2])) call write_fail('test_assignment failed test 2')
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(all(ival == [1,2]), 'Expected ival contents [1,2]')) return
     call x%get_value(rval, errc)
-    if (errc) call write_fail('test_assignment failed test 3')
-    if (any(rval /= [3.14])) call write_fail('test_assignment failed test 4')
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(all(rval == [3.14]), 'Expected rval contents [3.14]')) return
 
     !! Simple derived type values
     call x%set_value([point(1.0,2.0)])
@@ -508,25 +419,50 @@ contains
     call y%get_value(val)
     select type (val)
     type is (point)
-      if (val(1)%x /= 1.0 .or. val(1)%y /= 2.0) call write_fail('test_assignment failed test 5')
+      if (.not.check(val(1)%x == 1.0 .and. val(1)%y == 2.0, 'Incorrect point coordinates in val')) return
     class default
-      call write_fail('test_assignment failed test 6')
+      call fail('Expected point')
+      return
     end select
     call x%get_value(rval, errc)
-    if (errc) call write_fail('test_assignment failed test 7')
-    if (any(rval /= [1.0,3.14])) call write_fail('test_assignment failed test 4')
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(all(rval == [1.0,3.14]), 'Expected rval contents [1.0,3.14]')) return
 
     !! Character type values
     call x%set_value(['foo','bar'])
     y = x
     call x%set_value([3.14])
     call y%get_value(cval, errc)
-    if (errc) call write_fail('test_assignment failed test 9')
-    if (any(cval /= ['foo','bar'])) call write_fail('test_assignment failed test 10')
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(all(cval == ['foo','bar']), 'Expected cval contents ["foo","bar"]')) return
     call x%get_value(rval, errc)
-    if (errc) call write_fail('test_assignment failed test 11')
-    if (any(rval /= [3.14])) call write_fail('test_assignment failed test 12')
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(all(rval == [3.14]), 'Expected rval contents [3.14]')) return
 
+  end subroutine
+
+  subroutine test_allocatable_component
+    type record
+      integer, allocatable :: data(:)
+    end type
+    type(record) :: input(1)
+    type(any_vector) :: x, y
+    class(*), allocatable :: value(:)
+
+    input(1)%data = [1,2]
+    call x%set_value(input)
+    y = x
+    input(1)%data = 0
+    call x%set_value(input)
+    call y%get_value(value)
+    select type (value)
+    type is (record)
+      if (.not.check(allocated(value(1)%data), 'Lost allocatable component')) return
+      if (.not.check(size(value(1)%data) == 2, 'Component size changed')) return
+      if (any(value(1)%data /= [1,2])) call fail('Copy did not retain independent component values')
+    class default
+      call fail('Incorrect derived type after assignment')
+    end select
   end subroutine
 
   subroutine test_shallow_assignment
@@ -552,6 +488,9 @@ contains
     type is (box)
       xp1 => xval(1)%n
       xp2 => xval(2)%n
+    class default
+      call fail('Expected a box value')
+      return
     end select
 
     call y%get_value(yval)
@@ -559,22 +498,18 @@ contains
     type is (box)
       yp1 => yval(1)%n
       yp2 => yval(2)%n
+    class default
+      call fail('Expected a box value')
+      return
     end select
 
-    if (.not.associated(xp1,yp1))  call write_fail('test_shallow_assignment test 1 failed')
-    if (.not.associated(xp1,b(1)%n)) call write_fail('test_shallow_assignment test 2 failed')
-    if (.not.associated(xp2,yp2))  call write_fail('test_shallow_assignment test 3 failed')
-    if (.not.associated(xp2,b(2)%n)) call write_fail('test_shallow_assignment test 4 failed')
-    
+    if (.not.associated(xp1,yp1)) call fail('Pointer association lost for xp1')
+    if (.not.associated(xp1,b(1)%n)) call fail('Pointer association lost for xp1')
+    if (.not.associated(xp2,yp2)) call fail('Pointer association lost for xp2')
+    if (.not.associated(xp2,b(2)%n)) call fail('Pointer association lost for xp2')
+
     deallocate(b(1)%n,b(2)%n) ! clean-up in case we use a memory checker
 
-  end subroutine
-
-  subroutine write_fail(errmsg)
-    use,intrinsic :: iso_fortran_env, only: error_unit
-    character(*), intent(in) :: errmsg
-    stat = 1
-    write(error_unit,'(a)') errmsg
   end subroutine
 
 end program test_any_vector_type

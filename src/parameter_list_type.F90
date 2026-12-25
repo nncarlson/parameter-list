@@ -453,7 +453,12 @@ contains
         return
       end if
     end select
-    allocate(dst, source=src)
+    ! Avoid copying a nonexistent first element of an empty array.
+    if (size(src) == 0) then
+      allocate(dst(0), mold=src)
+    else
+      allocate(dst, source=src)
+    end if
   end subroutine
 #endif
 
@@ -634,7 +639,12 @@ contains
         return
       end if
     end select
-    allocate(dst, source=src)
+    ! Avoid copying a nonexistent first element of an empty array.
+    if (size(src) == 0) then
+      allocate(dst(size(src,1),size(src,2)), mold=src)
+    else
+      allocate(dst, source=src)
+    end if
   end subroutine
 #endif
 
@@ -1911,18 +1921,10 @@ contains
     use,intrinsic :: iso_fortran_env, only: error_unit
     character(*), intent(in) :: errmsg_
     integer, intent(out), optional :: stat
-#ifdef GNU_PR93762
-    character(:), allocatable :: errmsg
-#else
     character(:), allocatable, intent(out), optional :: errmsg
-#endif
     if (present(stat)) then
       stat = 1
-#ifdef GNU_PR93762
-      errmsg = errmsg_
-#else
       if (present(errmsg)) errmsg = errmsg_
-#endif
     else
       write(error_unit,'(a)') 'ERROR: ' // errmsg_
       stop 1

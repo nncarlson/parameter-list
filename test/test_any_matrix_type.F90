@@ -26,24 +26,39 @@ program test_any_matrix_type
 
   use parameter_list_type
   use,intrinsic :: iso_fortran_env, only: int32, int64, real32, real64
-
-  integer :: stat = 0
+  use test_support
+  implicit none
 
   call test_set_get_int32
+  call report_case('any_matrix / integer(int32)')
   call test_set_get_int64
+  call report_case('any_matrix / integer(int64)')
   call test_set_get_real32
+  call report_case('any_matrix / real(real32)')
   call test_set_get_real64
+  call report_case('any_matrix / real(real64)')
   call test_set_get_cmplx32
+  call report_case('any_matrix / complex(real32)')
   call test_set_get_cmplx64
+  call report_case('any_matrix / complex(real64)')
   call test_set_get_logical
+  call report_case('any_matrix / logical')
   call test_set_get_character
+  call report_case('any_matrix / character')
   call test_get_value
+  call report_case('any_matrix / polymorphic retrieval')
   call test_value_ptr
+  call report_case('any_matrix / pointer access')
   call test_derived_type_value
+  call report_case('any_matrix / derived type')
   call test_assignment
+  call report_case('any_matrix / assignment')
+  call test_allocatable_component
+  call report_case('any_matrix / allocatable component')
   call test_shallow_assignment
+  call report_case('any_matrix / pointer components')
 
-  if (stat /= 0) stop 1
+  call finish()
 
 contains
 
@@ -58,32 +73,20 @@ contains
     x = any_matrix(ref)  ! constructor
 
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_int32 failed test 1')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_int32 failed test 1b')
-    else
-      if (any(shape(val) /= shape(ref))) then
-        call write_fail('test_set_get_int32 failed test 1c')
-      else
-        if (any(val /= ref)) call write_fail('test_set_get_int32 failed test 2')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(ref)), 'Incorrect result shape')) return
+    if (.not.check(all(val == ref), 'Constructor value was not retrieved correctly')) return
     call x%get_value(bad, errc)
-    if (.not.errc) call write_fail('test_set_get_int32 failed test 3')
+    if (.not.check(errc, 'get_value accepted an incompatible type')) return
 
     ref = reshape([integer(int32) :: 11, 13], shape=[1,2])
     call x%set_value(ref) ! overwrite
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_int32 failed test 4')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_int32 failed test 4b')
-    else
-      if (any(shape(val) /= shape(ref))) then
-        call write_fail('test_set_get_int32 failed test 4c')
-      else
-        if (any(val /= ref)) call write_fail('test_set_get_int32 failed test 5')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(ref)), 'Incorrect result shape')) return
+    if (.not.check(all(val == ref), 'Overwritten value was not retrieved correctly')) return
 
   end subroutine
 
@@ -98,32 +101,20 @@ contains
     x = any_matrix(ref)  ! constructor
 
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_int64 failed test 1')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_int64 failed test 1b')
-    else
-      if (any(shape(val) /= shape(ref))) then
-        call write_fail('test_set_get_int64 failed test 1c')
-      else
-        if (any(val /= ref)) call write_fail('test_set_get_int64 failed test 2')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(ref)), 'Incorrect result shape')) return
+    if (.not.check(all(val == ref), 'Constructor value was not retrieved correctly')) return
     call x%get_value(bad, errc)
-    if (.not.errc) call write_fail('test_set_get_int64 failed test 3')
+    if (.not.check(errc, 'get_value accepted an incompatible type')) return
 
     ref = reshape([integer(int32) :: 11, 13], shape=[1,2])
     call x%set_value(ref) ! overwrite
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_int64 failed test 4')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_int64 failed test 4b')
-    else
-      if (any(shape(val) /= shape(ref))) then
-        call write_fail('test_set_get_int64 failed test 4c')
-      else
-        if (any(val /= ref)) call write_fail('test_set_get_int64 failed test 5')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(ref)), 'Incorrect result shape')) return
+    if (.not.check(all(val == ref), 'Overwritten value was not retrieved correctly')) return
 
   end subroutine
 
@@ -138,32 +129,20 @@ contains
     x = any_matrix(ref)  ! constructor
 
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_real32 failed test 1')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_real32 failed test 1b')
-    else
-      if (any(shape(val) /= shape(ref))) then
-        call write_fail('test_set_get_real32 failed test 1c')
-      else
-        if (any(val /= ref)) call write_fail('test_set_get_real32 failed test 2')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(ref)), 'Incorrect result shape')) return
+    if (.not.check(all(val == ref), 'Constructor value was not retrieved correctly')) return
     call x%get_value(bad, errc)
-    if (.not.errc) call write_fail('test_set_get_real32 failed test 3')
+    if (.not.check(errc, 'get_value accepted an incompatible type')) return
 
     ref = reshape([real(real32) :: 11, 13], shape=[1,2])
     call x%set_value(ref) ! overwrite
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_real32 failed test 4')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_real32 failed test 4b')
-    else
-      if (any(shape(val) /= shape(ref))) then
-        call write_fail('test_set_get_real32 failed test 4c')
-      else
-        if (any(val /= ref)) call write_fail('test_set_get_real32 failed test 5')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(ref)), 'Incorrect result shape')) return
+    if (.not.check(all(val == ref), 'Overwritten value was not retrieved correctly')) return
 
   end subroutine
 
@@ -178,32 +157,20 @@ contains
     x = any_matrix(ref)  ! constructor
 
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_real64 failed test 1')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_real64 failed test 1b')
-    else
-      if (any(shape(val) /= shape(ref))) then
-        call write_fail('test_set_get_real64 failed test 1c')
-      else
-        if (any(val /= ref)) call write_fail('test_set_get_real64 failed test 2')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(ref)), 'Incorrect result shape')) return
+    if (.not.check(all(val == ref), 'Constructor value was not retrieved correctly')) return
     call x%get_value(bad, errc)
-    if (.not.errc) call write_fail('test_set_get_real64 failed test 3')
+    if (.not.check(errc, 'get_value accepted an incompatible type')) return
 
     ref = reshape([real(real64) :: 11, 13], shape=[1,2])
     call x%set_value(ref) ! overwrite
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_real64 failed test 4')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_real64 failed test 4b')
-    else
-      if (any(shape(val) /= shape(ref))) then
-        call write_fail('test_set_get_real64 failed test 4c')
-      else
-        if (any(val /= ref)) call write_fail('test_set_get_real64 failed test 5')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(ref)), 'Incorrect result shape')) return
+    if (.not.check(all(val == ref), 'Overwritten value was not retrieved correctly')) return
 
   end subroutine
 
@@ -220,33 +187,21 @@ contains
     x = any_matrix(ref)  ! constructor
 
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_cmplx32 failed test 1')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_cmplx32 failed test 1b')
-    else
-      if (any(shape(val) /= shape(ref))) then
-        call write_fail('test_set_get_cmplx32 failed test 1c')
-      else
-        if (any(val /= ref)) call write_fail('test_set_get_cmplx32 failed test 2')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(ref)), 'Incorrect result shape')) return
+    if (.not.check(all(val == ref), 'Constructor value was not retrieved correctly')) return
     call x%get_value(bad, errc)
-    if (.not.errc) call write_fail('test_set_get_cmplx32 failed test 3')
+    if (.not.check(errc, 'get_value accepted an incompatible type')) return
 
     a = cmplx(2,3,kind=real32)
     ref = reshape([(j*a, j=1,2)], shape=[1,2])
     call x%set_value(ref) ! overwrite
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_cmplx32 failed test 4')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_cmplx32 failed test 4b')
-    else
-      if (any(shape(val) /= shape(ref))) then
-        call write_fail('test_set_get_cmplx32 failed test 4c')
-      else
-        if (any(val /= ref)) call write_fail('test_set_get_cmplx32 failed test 5')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(ref)), 'Incorrect result shape')) return
+    if (.not.check(all(val == ref), 'Overwritten value was not retrieved correctly')) return
 
   end subroutine
 
@@ -263,33 +218,21 @@ contains
     x = any_matrix(ref)  ! constructor
 
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_cmplx64 failed test 1')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_cmplx64 failed test 1b')
-    else
-      if (any(shape(val) /= shape(ref))) then
-        call write_fail('test_set_get_cmplx64 failed test 1c')
-      else
-        if (any(val /= ref)) call write_fail('test_set_get_cmplx64 failed test 2')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(ref)), 'Incorrect result shape')) return
+    if (.not.check(all(val == ref), 'Constructor value was not retrieved correctly')) return
     call x%get_value(bad, errc)
-    if (.not.errc) call write_fail('test_set_get_cmplx64 failed test 3')
+    if (.not.check(errc, 'get_value accepted an incompatible type')) return
 
     a = cmplx(2,3,kind=real64)
     ref = reshape([(j*a, j=1,2)], shape=[1,2])
     call x%set_value(ref) ! overwrite
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_cmplx64 failed test 4')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_cmplx64 failed test 4b')
-    else
-      if (any(shape(val) /= shape(ref))) then
-        call write_fail('test_set_get_cmplx64 failed test 4c')
-      else
-        if (any(val /= ref)) call write_fail('test_set_get_cmplx64 failed test 5')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(ref)), 'Incorrect result shape')) return
+    if (.not.check(all(val == ref), 'Overwritten value was not retrieved correctly')) return
 
   end subroutine
 
@@ -304,32 +247,20 @@ contains
     x = any_matrix(ref)  ! constructor
 
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_logical failed test 1')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_logical failed test 1b')
-    else
-      if (any(shape(val) /= shape(ref))) then
-        call write_fail('test_set_get_logical failed test 1c')
-      else
-        if (any(val .neqv. ref)) call write_fail('test_set_get_logical failed test 2')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(ref)), 'Incorrect result shape')) return
+    if (.not.check(all(val .eqv. ref), 'Constructor value was not retrieved correctly')) return
     call x%get_value(bad, errc)
-    if (.not.errc) call write_fail('test_set_get_logical failed test 3')
+    if (.not.check(errc, 'get_value accepted an incompatible type')) return
 
     ref = reshape([.false.], shape=[1,1])
     call x%set_value(ref) ! overwrite
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_logical failed test 4')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_logical failed test 4b')
-    else
-      if (any(shape(val) /= shape(ref))) then
-        call write_fail('test_set_get_logical failed test 4c')
-      else
-        if (any(val .neqv. ref)) call write_fail('test_set_get_logical failed test 5')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(ref)), 'Incorrect result shape')) return
+    if (.not.check(all(val .eqv. ref), 'Overwritten value was not retrieved correctly')) return
 
   end subroutine
 
@@ -344,32 +275,22 @@ contains
     x = any_matrix(ref)  ! constructor
 
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_character failed test 1')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_character failed test 1b')
-    else
-      if (any(shape(val) /= shape(ref))) then
-        call write_fail('test_set_get_character failed test 1c')
-      else
-        if (any(val /= ref)) call write_fail('test_set_get_character failed test 2')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(ref)), 'Incorrect result shape')) return
+    if (.not.check(len(val) == 3, 'Incorrect character length')) return
+    if (.not.check(all(val == ref), 'Constructor value was not retrieved correctly')) return
     call x%get_value(bad, errc)
-    if (.not.errc) call write_fail('test_set_get_character failed test 3')
+    if (.not.check(errc, 'get_value accepted an incompatible type')) return
 
     ref = reshape(['fubar'], shape=[1,1])
     call x%set_value(ref) ! overwrite
     call x%get_value(val, errc)
-    if (errc) call write_fail('test_set_get_character failed test 4')
-    if (.not.allocated(val)) then
-      call write_fail('test_set_get_character failed test 4b')
-    else
-      if (any(shape(val) /= shape(ref))) then
-        call write_fail('test_set_get_character failed test 4c')
-      else
-        if (any(val /= ref)) call write_fail('test_set_get_character failed test 5')
-      end if
-    end if
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(ref)), 'Incorrect result shape')) return
+    if (.not.check(len(val) == 5, 'Incorrect character length')) return
+    if (.not.check(all(val == ref), 'Overwritten value was not retrieved correctly')) return
 
   end subroutine
 
@@ -384,56 +305,41 @@ contains
     iref = reshape([1,2,3,4,5,6], shape=[3,2])
     call x%set_value(iref)
     call x%get_value(val)
-    if (.not.allocated(val)) then
-      call write_fail('test_get_value failed test 1b')
-    else
-      if (any(shape(val) /= shape(iref))) then
-        call write_fail('test_get_value failed test 1c')
-      else
-        select type (val)
-        type is (integer)
-          if (any(val /= iref)) call write_fail('test_get_value failed test 1')
-        class default
-          call write_fail('test_get_value failed test 2')
-        end select
-      end if
-    end if
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(iref)), 'Incorrect result shape')) return
+    select type (val)
+    type is (integer)
+      if (.not.check(all(val == iref), 'Incorrect integer value')) return
+    class default
+      call fail('Expected integer')
+      return
+    end select
 
     rref = reshape([1.0,3.14], shape=[1,2])
     call x%set_value(rref)
     call x%get_value(val)
-    if (.not.allocated(val)) then
-      call write_fail('test_get_value failed test 3b')
-    else
-      if (any(shape(val) /= shape(rref))) then
-        call write_fail('test_get_value failed test 3c')
-      else
-        select type (val)
-        type is (real)
-          if (any(val /= rref)) call write_fail('test_get_value failed test 3')
-        class default
-          call write_fail('test_get_value failed test 4')
-        end select
-      end if
-    end if
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(rref)), 'Incorrect result shape')) return
+    select type (val)
+    type is (real)
+      if (.not.check(all(val == rref), 'Incorrect real value')) return
+    class default
+      call fail('Expected real')
+      return
+    end select
 
     cref = reshape(['biz','bat'], shape=[2,1])
     call x%set_value(cref)
     call x%get_value(val)
-    if (.not.allocated(val)) then
-      call write_fail('test_get_value failed test 5b')
-    else
-      if (any(shape(val) /= shape(cref))) then
-        call write_fail('test_get_value failed test 5c')
-      else
-        select type (val)
-        type is (character(*))
-          if (any(val /= cref)) call write_fail('test_get_value failed test 5')
-        class default
-          call write_fail('test_get_value failed test 6')
-        end select
-      end if
-    end if
+    if (.not.check(allocated(val), 'get_value did not allocate the result')) return
+    if (.not.check(all(shape(val) == shape(cref)), 'Incorrect result shape')) return
+    select type (val)
+    type is (character(*))
+      if (.not.check(all(val == cref), 'Incorrect character(*) value')) return
+    class default
+      call fail('Expected character(*)')
+      return
+    end select
 
   end subroutine
 
@@ -450,9 +356,10 @@ contains
     val => x%value_ptr()
     select type (val)
     type is (integer)
-      if (any(val /= iref)) call write_fail('test_value_ptr failed test 1')
+      if (.not.check(all(val == iref), 'Incorrect integer value')) return
     class default
-      call write_fail('test_value_ptr failed test 2')
+      call fail('Expected integer')
+      return
     end select
 
     rref = reshape([1.0,3.14], shape=[1,2])
@@ -460,9 +367,10 @@ contains
     val => x%value_ptr()
     select type (val)
     type is (real)
-      if (any(val /= rref)) call write_fail('test_value_ptr failed test 3')
+      if (.not.check(all(val == rref), 'Incorrect real value')) return
     class default
-      call write_fail('test_value_ptr failed test 4')
+      call fail('Expected real')
+      return
     end select
 
     cref = reshape(['biz','bat'], shape=[2,1])
@@ -470,9 +378,10 @@ contains
     val => x%value_ptr()
     select type (val)
     type is (character(*))
-      if (any(val /= cref)) call write_fail('test_value_ptr failed test 5')
+      if (.not.check(all(val == cref), 'Incorrect character(*) value')) return
     class default
-      call write_fail('test_value_ptr failed test 6')
+      call fail('Expected character(*)')
+      return
     end select
 
   end subroutine
@@ -491,19 +400,21 @@ contains
     call x%get_value(val)
     select type (val)
     type is (point)
-      if (any(val%x /= reshape([1.0,3.0],shape=[1,2])) .or. &
-          any(val%y /= reshape([2.0,4.0],shape=[1,2]))) call write_fail('test_derived_type_value failed test 1')
+      if (.not.check(all(val%x == reshape([1.0,3.0],shape=[1,2])) .and. all(val%y == reshape([2.0,4.0],shape=[1,2])), &
+                     'Incorrect point coordinates')) return
     class default
-      call write_fail('test_derived_type_value failed test 2')
+      call fail('Expected point')
+      return
     end select
 
     call x%set_value(reshape([point(1.0,2.0)], shape=[1,1]))
     ptr => x%value_ptr()
     select type (ptr)
     type is (point)
-      if (ptr(1,1)%x /= 1.0 .or. ptr(1,1)%y /= 2.0) call write_fail('test_derived_type_value failed test 3')
+      if (.not.check(ptr(1,1)%x == 1.0 .and. ptr(1,1)%y == 2.0, 'Incorrect point coordinates')) return
     class default
-      call write_fail('test_derived_type_value failed test 4')
+      call fail('Expected point')
+      return
     end select
 
   end subroutine
@@ -526,11 +437,11 @@ contains
     y = x
     call x%set_value(reshape([3.14],shape=[1,1]))
     call y%get_value(ival, errc)
-    if (errc) call write_fail('test_assignment failed test 1')
-    if (any(ival /= reshape([1,2],shape=[2,1]))) call write_fail('test_assignment failed test 2')
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(all(ival == reshape([1,2],shape=[2,1])), 'Expected matrix elements [1,2]')) return
     call x%get_value(rval, errc)
-    if (errc) call write_fail('test_assignment failed test 3')
-    if (rval(1,1) /= 3.14) call write_fail('test_assignment failed test 4')
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(rval(1,1) == 3.14, 'Expected rval(1,1) to equal 3.14')) return
 
     !! Simple derived type values
     call x%set_value(reshape([point(1.0,2.0)],shape=[1,1]))
@@ -539,25 +450,56 @@ contains
     call y%get_value(val)
     select type (val)
     type is (point)
-      if (val(1,1)%x /= 1.0 .or. val(1,1)%y /= 2.0) call write_fail('test_assignment failed test 5')
+      if (.not.check(val(1,1)%x == 1.0 .and. val(1,1)%y == 2.0, 'Incorrect point coordinates in val')) return
     class default
-      call write_fail('test_assignment failed test 6')
+      call fail('Expected point')
+      return
     end select
     call x%get_value(rval, errc)
-    if (errc) call write_fail('test_assignment failed test 7')
-    if (any(rval /= reshape([1.0,3.14],shape=[1,2]))) call write_fail('test_assignment failed test 4')
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(all(rval == reshape([1.0,3.14],shape=[1,2])), 'Expected matrix elements [1.0,3.14]')) return
 
     !! Character type values
     call x%set_value(reshape(['foo','bar'],shape=[1,2]))
     y = x
     call x%set_value(reshape([3.14],shape=[1,1]))
     call y%get_value(cval, errc)
-    if (errc) call write_fail('test_assignment failed test 9')
-    if (any(cval(1,:) /= ['foo','bar'])) call write_fail('test_assignment failed test 10')
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(all(cval(1,:) == ['foo','bar']), 'Expected cval contents ["foo","bar"]')) return
     call x%get_value(rval, errc)
-    if (errc) call write_fail('test_assignment failed test 11')
-    if (rval(1,1) /= 3.14) call write_fail('test_assignment failed test 12')
+    if (.not.check(.not.errc, 'get_value rejected the stored type')) return
+    if (.not.check(rval(1,1) == 3.14, 'Expected rval(1,1) to equal 3.14')) return
 
+  end subroutine
+
+  subroutine test_allocatable_component
+    type record
+      integer, allocatable :: data(:)
+    end type
+    type(record) :: input(1,1)
+    type(any_matrix) :: x, y
+    class(*), allocatable :: value(:,:)
+
+    input(1,1)%data = [1,2]
+    call x%set_value(input)
+#ifdef NAG_BUG20231206
+    ! NAG 7.2 crashes copying the assignment temporary for this type.
+    ! Invoke the same binding directly, as in list_item_copy.
+    call y%copy(x)
+#else
+    y = x
+#endif
+    input(1,1)%data = 0
+    call x%set_value(input)
+    call y%get_value(value)
+    select type (value)
+    type is (record)
+      if (.not.check(allocated(value(1,1)%data), 'Lost allocatable component')) return
+      if (.not.check(size(value(1,1)%data) == 2, 'Component size changed')) return
+      if (any(value(1,1)%data /= [1,2])) call fail('Copy did not retain independent component values')
+    class default
+      call fail('Incorrect derived type after assignment')
+    end select
   end subroutine
 
   subroutine test_shallow_assignment
@@ -583,6 +525,9 @@ contains
     type is (box)
       xp1 => xval(1,1)%n
       xp2 => xval(1,2)%n
+    class default
+      call fail('Expected a box value')
+      return
     end select
 
     call y%get_value(yval)
@@ -590,22 +535,18 @@ contains
     type is (box)
       yp1 => yval(1,1)%n
       yp2 => yval(1,2)%n
+    class default
+      call fail('Expected a box value')
+      return
     end select
 
-    if (.not.associated(xp1,yp1))  call write_fail('test_shallow_assignment test 1 failed')
-    if (.not.associated(xp1,b(1,1)%n)) call write_fail('test_shallow_assignment test 2 failed')
-    if (.not.associated(xp2,yp2))  call write_fail('test_shallow_assignment test 3 failed')
-    if (.not.associated(xp2,b(1,2)%n)) call write_fail('test_shallow_assignment test 4 failed')
-    
+    if (.not.associated(xp1,yp1)) call fail('Pointer association lost for xp1')
+    if (.not.associated(xp1,b(1,1)%n)) call fail('Pointer association lost for xp1')
+    if (.not.associated(xp2,yp2)) call fail('Pointer association lost for xp2')
+    if (.not.associated(xp2,b(1,2)%n)) call fail('Pointer association lost for xp2')
+
     deallocate(b(1,1)%n,b(1,2)%n) ! clean-up in case we use a memory checker
 
-  end subroutine
-
-  subroutine write_fail(errmsg)
-    use,intrinsic :: iso_fortran_env, only: error_unit
-    character(*), intent(in) :: errmsg
-    stat = 1
-    write(error_unit,'(a)') errmsg
   end subroutine
 
 end program test_any_matrix_type

@@ -13,7 +13,7 @@ library = true
 fyajl = { git = "https://github.com/nncarlson/fyajl.git", tag = "v2.1.1" }
 
 [features]
-workarounds.gfortran.preprocess.cpp.macros = ["GNU_PR93762", "GNU_PR114827", "GNU_PR129871"]
+workarounds.gfortran.preprocess.cpp.macros = ["GNU_PR114827", "GNU_PR129871"]
 workarounds.ifort.preprocess.cpp.macros = ["INTEL_BUG20231205"]
 workarounds.ifx.preprocess.cpp.macros = ["INTEL_BUG20231205"]
 workarounds.nagfor.preprocess.cpp.macros = ["NAG_BUG20231204", "NAG_BUG20231206"]
@@ -42,6 +42,16 @@ source-dir = "test"
 main = "test_parameter_list_type.F90"
 
 [[test]]
-name = "parameter_list_json"
+name = "parameter_list_iterator"
 source-dir = "test"
-main = "test_parameter_list_json.F90"
+main = "test_parameter_list_iterator.F90"
+
+[[test]]
+name = "parameter_list_json_input"
+source-dir = "test"
+main = "test_parameter_list_json_input.F90"
+
+[[test]]
+name = "parameter_list_json_output"
+source-dir = "test"
+main = "test_parameter_list_json_output.F90"

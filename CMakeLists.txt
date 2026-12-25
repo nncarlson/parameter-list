@@ -13,7 +13,7 @@ include(cmake/FetchFYAJL.cmake)
 # Retain Petaca's compiler workarounds for parameter_list_type.
 add_compile_definitions(
   $<$<Fortran_COMPILER_ID:Intel,IntelLLVM>:INTEL_BUG20231205>
-  "$<$<Fortran_COMPILER_ID:GNU>:GNU_PR93762;GNU_PR114827;GNU_PR129871>"
+  "$<$<Fortran_COMPILER_ID:GNU>:GNU_PR114827;GNU_PR129871>"
   "$<$<Fortran_COMPILER_ID:NAG>:NAG_BUG20231204;NAG_BUG20231206>")
 
 add_library(parameter_list

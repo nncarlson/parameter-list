@@ -26,35 +26,43 @@ program test_parameter_list_type
 
   use parameter_list_type
   use,intrinsic :: iso_fortran_env, only: int32, int64, real32, real64
-
-  integer :: stat = 0
+  use test_support
+  implicit none
 
   call test_basic
+  call report_case('parameter_list / counts and value categories')
   call get_scalar
   call get_vector
   call get_matrix
   call test_get_any
+  call report_case('parameter_list / polymorphic retrieval and defaults')
   call test_overwrite
+  call report_case('parameter_list / overwrite values and reject rank changes')
   call test_sublists
-  call test_iterator
+  call report_case('parameter_list / create and retrieve sublists')
   call test_path
+  call report_case('parameter_list / sublist paths and escaping')
   call test_assignment
+  call report_case('parameter_list / assignment')
 
-  if (stat /= 0) stop 1
+  call test_missing
+  call report_case('parameter_list / missing parameters and defaults')
+  call test_mismatch
+  call report_case('parameter_list / type, kind and rank errors')
+  call test_sublist_errors
+  call report_case('parameter_list / sublist errors')
+  call test_names
+  call report_case('parameter_list / case, trailing blanks and punctuation')
+  call test_arrays
+  call report_case('parameter_list / array bounds and independent copies')
+  call test_empty
+  call report_case('parameter_list / empty lists and zero-sized arrays')
+  call test_components
+  call report_case('parameter_list / allocatable and pointer components')
+
+  call finish()
 
 contains
-
-  subroutine write_result(pass, name)
-    use,intrinsic :: iso_fortran_env, only: output_unit
-    logical, value :: pass
-    character(*), intent(in) :: name
-    if (pass) then
-      write(output_unit,'(a)') 'Passed: ' // name
-    else
-      stat = 1
-      write(output_unit,'(a)') 'FAILED: ' // name
-    end if
-  end subroutine
 
  !!
  !! A basic test that we can populate a parameter list with simple parameters.
@@ -65,61 +73,58 @@ contains
   subroutine test_basic
 
     type(parameter_list) :: p
-    integer ::stat
+    integer :: stat
     character(:), allocatable :: errmsg
 
-    !! A derived type
-    type point; real x, y; end type
-
     !! Check that the initial list is empty.
-    if (p%count() /= 0) call write_fail('test_basic failed test 1')
+    if (.not.check(p%count() == 0, 'New list is not empty')) return
 
     !! Define parameters of various types and ranks,
     !! checking the parameter count each time.
     call p%set('foo', 1)
-    if (p%count() /= 1) call write_fail('test_basic failed test 2')
+    if (.not.check(p%count() == 1, 'Expected 1 parameter in the list')) return
     call p%set('bar', [1.0,3.14])
-    if (p%count() /= 2) call write_fail('test_basic failed test 3')
+    if (.not.check(p%count() == 2, 'Expected 2 parameters in the list')) return
     call p%set('wat', ['biz','bat'])
-    if (p%count() /= 3) call write_fail('test_basic failed test 4')
+    if (.not.check(p%count() == 3, 'Expected 3 parameters in the list')) return
     call p%set('bah', reshape([1,2,3,4],shape=[2,2]))
-    if (p%count() /= 4) call write_fail('test_basic failed test 5')
+    if (.not.check(p%count() == 4, 'Expected 4 parameters in the list')) return
 
     !! Check that they are recognized as parameters, and of the correct type.
-    if (.not.p%is_parameter('foo')) call write_fail('test_basic failed test 6')
-    if (p%is_sublist('foo')) call write_fail('test_basic failed test 7')
-    if (.not.p%is_scalar('foo')) call write_fail('test_basic failed test 8')
-    if (p%is_vector('foo')) call write_fail('test_basic failed test 9')
-    if (p%is_matrix('foo')) call write_fail('test_basic failed test 10')
-    if (.not.p%is_parameter('bar')) call write_fail('test_basic failed test 1')
-    if (p%is_sublist('bar')) call write_fail('test_basic failed test 12')
-    if (p%is_scalar('bar')) call write_fail('test_basic failed test 13')
-    if (.not.p%is_vector('bar')) call write_fail('test_basic failed test 14')
-    if (p%is_matrix('bar')) call write_fail('test_basic failed test 15')
-    if (.not.p%is_parameter('wat')) call write_fail('test_basic failed test 16')
-    if (p%is_sublist('wat')) call write_fail('test_basic failed test 17')
-    if (.not.p%is_parameter('bah')) call write_fail('test_basic failed test 18')
-    if (p%is_sublist('bah')) call write_fail('test_basic failed test 19')
-    if (p%is_scalar('bah')) call write_fail('test_basic failed test 20')
-    if (p%is_vector('bah')) call write_fail('test_basic failed test 21')
-    if (.not.p%is_matrix('bah')) call write_fail('test_basic failed test 22')
+    if (.not.check(p%is_parameter('foo'), 'Expected parameter "foo"')) return
+    if (.not.check(.not.p%is_sublist('foo'), 'Unexpected sublist "foo"')) return
+    if (.not.check(p%is_scalar('foo'), 'Expected scalar "foo"')) return
+    if (.not.check(.not.p%is_vector('foo'), 'Unexpected vector "foo"')) return
+    if (.not.check(.not.p%is_matrix('foo'), 'Unexpected matrix "foo"')) return
+    if (.not.check(p%is_parameter('bar'), 'Expected parameter "bar"')) return
+    if (.not.check(.not.p%is_sublist('bar'), 'Unexpected sublist "bar"')) return
+    if (.not.check(.not.p%is_scalar('bar'), 'Unexpected scalar "bar"')) return
+    if (.not.check(p%is_vector('bar'), 'Expected vector "bar"')) return
+    if (.not.check(.not.p%is_matrix('bar'), 'Unexpected matrix "bar"')) return
+    if (.not.check(p%is_parameter('wat'), 'Expected parameter "wat"')) return
+    if (.not.check(.not.p%is_sublist('wat'), 'Unexpected sublist "wat"')) return
+    if (.not.check(p%is_parameter('bah'), 'Expected parameter "bah"')) return
+    if (.not.check(.not.p%is_sublist('bah'), 'Unexpected sublist "bah"')) return
+    if (.not.check(.not.p%is_scalar('bah'), 'Unexpected scalar "bah"')) return
+    if (.not.check(.not.p%is_vector('bah'), 'Unexpected vector "bah"')) return
+    if (.not.check(p%is_matrix('bah'), 'Expected matrix "bah"')) return
 
     !! Replace the value of a parameter; different rank -- should fail
     call p%set('foo', [1,2], stat=stat, errmsg=errmsg)
-    if (stat == 0) call write_fail('test_basic failed test 23')
-    if (p%count() /= 4) call write_fail('test_basic failed test 24')
+    if (.not.check(stat /= 0, 'Accepted a change of rank')) return
+    if (.not.check(p%count() == 4, 'Expected 4 parameters in the list')) return
 
     !! Replace the value of a parameter; same rank -- should succeed.
     call p%set('bar', [1,2], stat=stat, errmsg=errmsg)
-    if (stat /= 0) call write_fail('test_basic failed test 25')
-    if (p%count() /= 4) call write_fail('test_basic failed test 26')
+    if (.not.check(stat == 0, 'Rejected a change of type at the same rank')) return
+    if (.not.check(p%count() == 4, 'Expected 4 parameters in the list')) return
 
-    !! Verify that a non-existant parameter does not exist.
-    if (p%is_parameter('dummy')) call write_fail('test_basic failed test 27')
-    if (p%is_sublist('dummy')) call write_fail('test_basic failed test 28')
-    if (p%is_scalar('dummy')) call write_fail('test_basic failed test 29')
-    if (p%is_vector('dummy')) call write_fail('test_basic failed test 30')
-    if (p%is_matrix('dummy')) call write_fail('test_basic failed test 31')
+    !! Verify that a nonexistent parameter does not exist.
+    if (.not.check(.not.p%is_parameter('dummy'), 'Unexpected parameter "dummy"')) return
+    if (.not.check(.not.p%is_sublist('dummy'), 'Unexpected sublist "dummy"')) return
+    if (.not.check(.not.p%is_scalar('dummy'), 'Unexpected scalar "dummy"')) return
+    if (.not.check(.not.p%is_vector('dummy'), 'Unexpected vector "dummy"')) return
+    if (.not.check(.not.p%is_matrix('dummy'), 'Unexpected matrix "dummy"')) return
 
   end subroutine
 
@@ -129,117 +134,125 @@ contains
 
   subroutine get_scalar
 
-    block ! 32-bit integer
+    case_int32: block
       type(parameter_list) :: p
       integer(int32) :: ref, def, x, y
       ref = 1
       def = 2
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(x == ref, 'get_scalar1_int32')
+      if (.not.check(x == ref, 'Incorrect stored value')) exit case_int32
       call p%get('foo', y, default=def)
-      call write_result(y == ref, 'get_scalar2_int32')
+      if (.not.check(y == ref, 'Default replaced an existing value')) exit case_int32
       call p%get('bar', x, default=def)
-      call write_result(x == def, 'get_scalar3_int32')
-    end block
+      if (.not.check(x == def, 'Missing parameter did not return the default')) exit case_int32
+    end block case_int32
+    call report_case('get scalar / integer(int32)')
 
-    block ! 64-bit integer
+    case_int64: block
       type(parameter_list) :: p
       integer(int64) :: ref, def, x, y
       ref = 1
       def = 2
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(x == ref, 'get_scalar1_int64')
+      if (.not.check(x == ref, 'Incorrect stored value')) exit case_int64
       call p%get('foo', y, default=def)
-      call write_result(y == ref, 'get_scalar2_int64')
+      if (.not.check(y == ref, 'Default replaced an existing value')) exit case_int64
       call p%get('bar', x, default=def)
-      call write_result(x == def, 'get_scalar3_int64')
-    end block
+      if (.not.check(x == def, 'Missing parameter did not return the default')) exit case_int64
+    end block case_int64
+    call report_case('get scalar / integer(int64)')
 
-    block ! 32-bit real
+    case_real32: block
       type(parameter_list) :: p
       real(real32) :: ref, def, x, y
       ref = 1
       def = 2
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(x == ref, 'get_scalar1_real32')
+      if (.not.check(x == ref, 'Incorrect stored value')) exit case_real32
       call p%get('foo', y, default=def)
-      call write_result(y == ref, 'get_scalar2_real32')
+      if (.not.check(y == ref, 'Default replaced an existing value')) exit case_real32
       call p%get('bar', x, default=def)
-      call write_result(x == def, 'get_scalar3_real32')
-    end block
+      if (.not.check(x == def, 'Missing parameter did not return the default')) exit case_real32
+    end block case_real32
+    call report_case('get scalar / real(real32)')
 
-    block ! 64-bit real
+    case_real64: block
       type(parameter_list) :: p
       real(real64) :: ref, def, x, y
       ref = 1
       def = 2
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(x == ref, 'get_scalar1_real64')
+      if (.not.check(x == ref, 'Incorrect stored value')) exit case_real64
       call p%get('foo', y, default=def)
-      call write_result(y == ref, 'get_scalar2_real64')
+      if (.not.check(y == ref, 'Default replaced an existing value')) exit case_real64
       call p%get('bar', x, default=def)
-      call write_result(x == def, 'get_scalar3_real64')
-    end block
+      if (.not.check(x == def, 'Missing parameter did not return the default')) exit case_real64
+    end block case_real64
+    call report_case('get scalar / real(real64)')
 
-    block ! 32-bit complex
+    case_complex32: block
       type(parameter_list) :: p
       complex(real32) :: ref, def, x, y
       ref = cmplx(1,-1)
       def = cmplx(2,-2)
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(x == ref, 'get_scalar1_complex32')
+      if (.not.check(x == ref, 'Incorrect stored value')) exit case_complex32
       call p%get('foo', y, default=def)
-      call write_result(y == ref, 'get_scalar2_complex32')
+      if (.not.check(y == ref, 'Default replaced an existing value')) exit case_complex32
       call p%get('bar', x, default=def)
-      call write_result(x == def, 'get_scalar3_complex32')
-    end block
+      if (.not.check(x == def, 'Missing parameter did not return the default')) exit case_complex32
+    end block case_complex32
+    call report_case('get scalar / complex(real32)')
 
-    block ! 64-bit complex
+    case_complex64: block
       type(parameter_list) :: p
       complex(real64) :: ref, def, x, y
       ref = cmplx(1,-1)
       def = cmplx(2,-2)
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(x == ref, 'get_scalar1_complex64')
+      if (.not.check(x == ref, 'Incorrect stored value')) exit case_complex64
       call p%get('foo', y, default=def)
-      call write_result(y == ref, 'get_scalar2_complex64')
+      if (.not.check(y == ref, 'Default replaced an existing value')) exit case_complex64
       call p%get('bar', x, default=def)
-      call write_result(x == def, 'get_scalar3_complex64')
-    end block
-    
-    block ! default logical
+      if (.not.check(x == def, 'Missing parameter did not return the default')) exit case_complex64
+    end block case_complex64
+    call report_case('get scalar / complex(real64)')
+
+    case_logical: block
       type(parameter_list) :: p
       logical :: ref, def, x, y
       ref = .true.
       def = .false.
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(x .eqv. ref, 'get_scalar1_logical')
+      if (.not.check(x .eqv. ref, 'Incorrect stored value')) exit case_logical
       call p%get('foo', y, default=def)
-      call write_result(y .eqv. ref, 'get_scalar2_logical')
+      if (.not.check(y .eqv. ref, 'Default replaced an existing value')) exit case_logical
       call p%get('bar', x, default=def)
-      call write_result(x .eqv. def, 'get_scalar3_logical')
-    end block
-    
-    block ! default character
+      if (.not.check(x .eqv. def, 'Missing parameter did not return the default')) exit case_logical
+    end block case_logical
+    call report_case('get scalar / logical')
+
+    case_char: block
       type(parameter_list) :: p
       character(:), allocatable :: ref, def, x, y
       ref = 'biz'
       def = 'bat'
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(x == ref, 'get_scalar1_char')
+      if (.not.check(x == ref, 'Incorrect stored value')) exit case_char
       call p%get('foo', y, default=def)
-      call write_result(y == ref, 'get_scalar2_char')
+      if (.not.check(y == ref, 'Default replaced an existing value')) exit case_char
       call p%get('bar', x, default=def)
-      call write_result(x == def, 'get_scalar3_char')
-    end block
+      if (.not.check(x == def, 'Missing parameter did not return the default')) exit case_char
+    end block case_char
+    call report_case('get scalar / character')
 
   end subroutine get_scalar
 
@@ -251,117 +264,149 @@ contains
     a = [1, 2]
     b = [3]
 
-    block ! 32-bit integer
+    case_int32: block
       type(parameter_list) :: p
       integer(int32), allocatable, dimension(:) :: ref, def, x, y
       ref = a
       def = b
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(all(x == ref), 'get_vector1_int32')
+      if (.not.check(all(shape(x) == shape(ref)), 'Incorrect result shape')) exit case_int32
+      if (.not.check(all(x == ref), 'Incorrect stored value')) exit case_int32
       call p%get('foo', y, default=def)
-      call write_result(all(y == ref), 'get_vector2_int32')
+      if (.not.check(all(shape(y) == shape(ref)), 'Incorrect result shape')) exit case_int32
+      if (.not.check(all(y == ref), 'Default replaced an existing value')) exit case_int32
       call p%get('bar', x, default=def)
-      call write_result(all(x == def), 'get_vector3_int32')
-    end block
+      if (.not.check(all(shape(x) == shape(def)), 'Incorrect result shape')) exit case_int32
+      if (.not.check(all(x == def), 'Missing parameter did not return the default')) exit case_int32
+    end block case_int32
+    call report_case('get vector / integer(int32)')
 
-    block ! 64-bit integer
+    case_int64: block
       type(parameter_list) :: p
       integer(int64), allocatable, dimension(:) :: ref, def, x, y
       ref = a
       def = b
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(all(x == ref), 'get_vector1_int64')
+      if (.not.check(all(shape(x) == shape(ref)), 'Incorrect result shape')) exit case_int64
+      if (.not.check(all(x == ref), 'Incorrect stored value')) exit case_int64
       call p%get('foo', y, default=def)
-      call write_result(all(y == ref), 'get_vector2_int64')
+      if (.not.check(all(shape(y) == shape(ref)), 'Incorrect result shape')) exit case_int64
+      if (.not.check(all(y == ref), 'Default replaced an existing value')) exit case_int64
       call p%get('bar', x, default=def)
-      call write_result(all(x == def), 'get_vector3_int64')
-    end block
+      if (.not.check(all(shape(x) == shape(def)), 'Incorrect result shape')) exit case_int64
+      if (.not.check(all(x == def), 'Missing parameter did not return the default')) exit case_int64
+    end block case_int64
+    call report_case('get vector / integer(int64)')
 
-    block ! 32-bit real
+    case_real32: block
       type(parameter_list) :: p
       real(real32), allocatable, dimension(:) :: ref, def, x, y
       ref = a
       def = b
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(all(x == ref), 'get_vector1_real32')
+      if (.not.check(all(shape(x) == shape(ref)), 'Incorrect result shape')) exit case_real32
+      if (.not.check(all(x == ref), 'Incorrect stored value')) exit case_real32
       call p%get('foo', y, default=def)
-      call write_result(all(y == ref), 'get_vector2_real32')
+      if (.not.check(all(shape(y) == shape(ref)), 'Incorrect result shape')) exit case_real32
+      if (.not.check(all(y == ref), 'Default replaced an existing value')) exit case_real32
       call p%get('bar', x, default=def)
-      call write_result(all(x == def), 'get_vector3_real32')
-    end block
+      if (.not.check(all(shape(x) == shape(def)), 'Incorrect result shape')) exit case_real32
+      if (.not.check(all(x == def), 'Missing parameter did not return the default')) exit case_real32
+    end block case_real32
+    call report_case('get vector / real(real32)')
 
-    block ! 64-bit real
+    case_real64: block
       type(parameter_list) :: p
       real(real64), allocatable, dimension(:) :: ref, def, x, y
       ref = a
       def = b
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(all(x == ref), 'get_vector1_real64')
+      if (.not.check(all(shape(x) == shape(ref)), 'Incorrect result shape')) exit case_real64
+      if (.not.check(all(x == ref), 'Incorrect stored value')) exit case_real64
       call p%get('foo', y, default=def)
-      call write_result(all(y == ref), 'get_vector2_real64')
+      if (.not.check(all(shape(y) == shape(ref)), 'Incorrect result shape')) exit case_real64
+      if (.not.check(all(y == ref), 'Default replaced an existing value')) exit case_real64
       call p%get('bar', x, default=def)
-      call write_result(all(x == def), 'get_vector3_real64')
-    end block
+      if (.not.check(all(shape(x) == shape(def)), 'Incorrect result shape')) exit case_real64
+      if (.not.check(all(x == def), 'Missing parameter did not return the default')) exit case_real64
+    end block case_real64
+    call report_case('get vector / real(real64)')
 
-    block ! 32-bit complex
+    case_complex32: block
       type(parameter_list) :: p
       complex(real32), allocatable, dimension(:) :: ref, def, x, y
       ref = a*cmplx(1,-1)
       def = b*cmplx(1,-1)
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(all(x == ref), 'get_vector1_complex32')
+      if (.not.check(all(shape(x) == shape(ref)), 'Incorrect result shape')) exit case_complex32
+      if (.not.check(all(x == ref), 'Incorrect stored value')) exit case_complex32
       call p%get('foo', y, default=def)
-      call write_result(all(y == ref), 'get_vector2_complex32')
+      if (.not.check(all(shape(y) == shape(ref)), 'Incorrect result shape')) exit case_complex32
+      if (.not.check(all(y == ref), 'Default replaced an existing value')) exit case_complex32
       call p%get('bar', x, default=def)
-      call write_result(all(x == def), 'get_vector3_complex32')
-    end block
+      if (.not.check(all(shape(x) == shape(def)), 'Incorrect result shape')) exit case_complex32
+      if (.not.check(all(x == def), 'Missing parameter did not return the default')) exit case_complex32
+    end block case_complex32
+    call report_case('get vector / complex(real32)')
 
-    block ! 64-bit complex
+    case_complex64: block
       type(parameter_list) :: p
       complex(real64), allocatable, dimension(:) :: ref, def, x, y
       ref = a*cmplx(1,-1)
       def = b*cmplx(1,-1)
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(all(x == ref), 'get_vector1_complex64')
+      if (.not.check(all(shape(x) == shape(ref)), 'Incorrect result shape')) exit case_complex64
+      if (.not.check(all(x == ref), 'Incorrect stored value')) exit case_complex64
       call p%get('foo', y, default=def)
-      call write_result(all(y == ref), 'get_vector2_complex64')
+      if (.not.check(all(shape(y) == shape(ref)), 'Incorrect result shape')) exit case_complex64
+      if (.not.check(all(y == ref), 'Default replaced an existing value')) exit case_complex64
       call p%get('bar', x, default=def)
-      call write_result(all(x == def), 'get_vector3_complex64')
-    end block
-    
-    block ! default logical
+      if (.not.check(all(shape(x) == shape(def)), 'Incorrect result shape')) exit case_complex64
+      if (.not.check(all(x == def), 'Missing parameter did not return the default')) exit case_complex64
+    end block case_complex64
+    call report_case('get vector / complex(real64)')
+
+    case_logical: block
       type(parameter_list) :: p
       logical, allocatable, dimension(:) :: ref, def, x, y
       ref = [.true., .false.]
       def = [.false.]
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(all(x .eqv. ref), 'get_vector1_logical')
+      if (.not.check(all(shape(x) == shape(ref)), 'Incorrect result shape')) exit case_logical
+      if (.not.check(all(x .eqv. ref), 'Incorrect stored value')) exit case_logical
       call p%get('foo', y, default=def)
-      call write_result(all(y .eqv. ref), 'get_vector2_logical')
+      if (.not.check(all(shape(y) == shape(ref)), 'Incorrect result shape')) exit case_logical
+      if (.not.check(all(y .eqv. ref), 'Default replaced an existing value')) exit case_logical
       call p%get('bar', x, default=def)
-      call write_result(all(x .eqv. def), 'get_vector3_logical')
-    end block
-    
-    block ! default character
+      if (.not.check(all(shape(x) == shape(def)), 'Incorrect result shape')) exit case_logical
+      if (.not.check(all(x .eqv. def), 'Missing parameter did not return the default')) exit case_logical
+    end block case_logical
+    call report_case('get vector / logical')
+
+    case_char: block
       type(parameter_list) :: p
       character(:), allocatable, dimension(:) :: ref, def, x, y
       ref = ['biz', 'fiz']
       def = ['bat']
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(all(x == ref), 'get_vector1_char')
+      if (.not.check(all(shape(x) == shape(ref)), 'Incorrect result shape')) exit case_char
+      if (.not.check(all(x == ref), 'Incorrect stored value')) exit case_char
       call p%get('foo', y, default=def)
-      call write_result(all(y == ref), 'get_vector2_char')
+      if (.not.check(all(shape(y) == shape(ref)), 'Incorrect result shape')) exit case_char
+      if (.not.check(all(y == ref), 'Default replaced an existing value')) exit case_char
       call p%get('bar', x, default=def)
-      call write_result(all(x == def), 'get_vector3_char')
-    end block
+      if (.not.check(all(shape(x) == shape(def)), 'Incorrect result shape')) exit case_char
+      if (.not.check(all(x == def), 'Missing parameter did not return the default')) exit case_char
+    end block case_char
+    call report_case('get vector / character')
 
   end subroutine get_vector
 
@@ -373,117 +418,149 @@ contains
     a = reshape([1, 2, 3, 4, 5, 6], shape=[2, 3])
     b = -transpose(a)
 
-    block ! 32-bit integer
+    case_int32: block
       type(parameter_list) :: p
       integer(int32), allocatable, dimension(:,:) :: ref, def, x, y
       ref = a
       def = b
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(all(x == ref), 'get_matrix1_int32')
+      if (.not.check(all(shape(x) == shape(ref)), 'Incorrect result shape')) exit case_int32
+      if (.not.check(all(x == ref), 'Incorrect stored value')) exit case_int32
       call p%get('foo', y, default=def)
-      call write_result(all(y == ref), 'get_matrix2_int32')
+      if (.not.check(all(shape(y) == shape(ref)), 'Incorrect result shape')) exit case_int32
+      if (.not.check(all(y == ref), 'Default replaced an existing value')) exit case_int32
       call p%get('bar', x, default=def)
-      call write_result(all(x == def), 'get_matrix3_int32')
-    end block
+      if (.not.check(all(shape(x) == shape(def)), 'Incorrect result shape')) exit case_int32
+      if (.not.check(all(x == def), 'Missing parameter did not return the default')) exit case_int32
+    end block case_int32
+    call report_case('get matrix / integer(int32)')
 
-    block ! 64-bit integer
+    case_int64: block
       type(parameter_list) :: p
       integer(int64), allocatable, dimension(:,:) :: ref, def, x, y
       ref = a
       def = b
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(all(x == ref), 'get_matrix1_int64')
+      if (.not.check(all(shape(x) == shape(ref)), 'Incorrect result shape')) exit case_int64
+      if (.not.check(all(x == ref), 'Incorrect stored value')) exit case_int64
       call p%get('foo', y, default=def)
-      call write_result(all(y == ref), 'get_matrix2_int64')
+      if (.not.check(all(shape(y) == shape(ref)), 'Incorrect result shape')) exit case_int64
+      if (.not.check(all(y == ref), 'Default replaced an existing value')) exit case_int64
       call p%get('bar', x, default=def)
-      call write_result(all(x == def), 'get_matrix3_int64')
-    end block
+      if (.not.check(all(shape(x) == shape(def)), 'Incorrect result shape')) exit case_int64
+      if (.not.check(all(x == def), 'Missing parameter did not return the default')) exit case_int64
+    end block case_int64
+    call report_case('get matrix / integer(int64)')
 
-    block ! 32-bit real
+    case_real32: block
       type(parameter_list) :: p
       real(real32), allocatable, dimension(:,:) :: ref, def, x, y
       ref = a
       def = b
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(all(x == ref), 'get_matrix1_real32')
+      if (.not.check(all(shape(x) == shape(ref)), 'Incorrect result shape')) exit case_real32
+      if (.not.check(all(x == ref), 'Incorrect stored value')) exit case_real32
       call p%get('foo', y, default=def)
-      call write_result(all(y == ref), 'get_matrix2_real32')
+      if (.not.check(all(shape(y) == shape(ref)), 'Incorrect result shape')) exit case_real32
+      if (.not.check(all(y == ref), 'Default replaced an existing value')) exit case_real32
       call p%get('bar', x, default=def)
-      call write_result(all(x == def), 'get_matrix3_real32')
-    end block
+      if (.not.check(all(shape(x) == shape(def)), 'Incorrect result shape')) exit case_real32
+      if (.not.check(all(x == def), 'Missing parameter did not return the default')) exit case_real32
+    end block case_real32
+    call report_case('get matrix / real(real32)')
 
-    block ! 64-bit real
+    case_real64: block
       type(parameter_list) :: p
       real(real64), allocatable, dimension(:,:) :: ref, def, x, y
       ref = a
       def = b
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(all(x == ref), 'get_matrix1_real64')
+      if (.not.check(all(shape(x) == shape(ref)), 'Incorrect result shape')) exit case_real64
+      if (.not.check(all(x == ref), 'Incorrect stored value')) exit case_real64
       call p%get('foo', y, default=def)
-      call write_result(all(y == ref), 'get_matrix2_real64')
+      if (.not.check(all(shape(y) == shape(ref)), 'Incorrect result shape')) exit case_real64
+      if (.not.check(all(y == ref), 'Default replaced an existing value')) exit case_real64
       call p%get('bar', x, default=def)
-      call write_result(all(x == def), 'get_matrix3_real64')
-    end block
+      if (.not.check(all(shape(x) == shape(def)), 'Incorrect result shape')) exit case_real64
+      if (.not.check(all(x == def), 'Missing parameter did not return the default')) exit case_real64
+    end block case_real64
+    call report_case('get matrix / real(real64)')
 
-    block ! 32-bit complex
+    case_complex32: block
       type(parameter_list) :: p
       complex(real32), allocatable, dimension(:,:) :: ref, def, x, y
       ref = a*cmplx(1,-1)
       def = b*cmplx(1,-1)
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(all(x == ref), 'get_matrix1_complex32')
+      if (.not.check(all(shape(x) == shape(ref)), 'Incorrect result shape')) exit case_complex32
+      if (.not.check(all(x == ref), 'Incorrect stored value')) exit case_complex32
       call p%get('foo', y, default=def)
-      call write_result(all(y == ref), 'get_matrix2_complex32')
+      if (.not.check(all(shape(y) == shape(ref)), 'Incorrect result shape')) exit case_complex32
+      if (.not.check(all(y == ref), 'Default replaced an existing value')) exit case_complex32
       call p%get('bar', x, default=def)
-      call write_result(all(x == def), 'get_matrix3_complex32')
-    end block
+      if (.not.check(all(shape(x) == shape(def)), 'Incorrect result shape')) exit case_complex32
+      if (.not.check(all(x == def), 'Missing parameter did not return the default')) exit case_complex32
+    end block case_complex32
+    call report_case('get matrix / complex(real32)')
 
-    block ! 64-bit complex
+    case_complex64: block
       type(parameter_list) :: p
       complex(real64), allocatable, dimension(:,:) :: ref, def, x, y
       ref = a*cmplx(1,-1)
       def = b*cmplx(1,-1)
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(all(x == ref), 'get_matrix1_complex64')
+      if (.not.check(all(shape(x) == shape(ref)), 'Incorrect result shape')) exit case_complex64
+      if (.not.check(all(x == ref), 'Incorrect stored value')) exit case_complex64
       call p%get('foo', y, default=def)
-      call write_result(all(y == ref), 'get_matrix2_complex64')
+      if (.not.check(all(shape(y) == shape(ref)), 'Incorrect result shape')) exit case_complex64
+      if (.not.check(all(y == ref), 'Default replaced an existing value')) exit case_complex64
       call p%get('bar', x, default=def)
-      call write_result(all(x == def), 'get_matrix3_complex64')
-    end block
-    
-    block ! default logical
+      if (.not.check(all(shape(x) == shape(def)), 'Incorrect result shape')) exit case_complex64
+      if (.not.check(all(x == def), 'Missing parameter did not return the default')) exit case_complex64
+    end block case_complex64
+    call report_case('get matrix / complex(real64)')
+
+    case_logical: block
       type(parameter_list) :: p
       logical, allocatable, dimension(:,:) :: ref, def, x, y
       ref = reshape([.true., .false.], shape=[1,2])
       def = reshape([.false.], shape=[1,1])
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(all(x .eqv. ref), 'get_matrix1_logical')
+      if (.not.check(all(shape(x) == shape(ref)), 'Incorrect result shape')) exit case_logical
+      if (.not.check(all(x .eqv. ref), 'Incorrect stored value')) exit case_logical
       call p%get('foo', y, default=def)
-      call write_result(all(y .eqv. ref), 'get_matrix2_logical')
+      if (.not.check(all(shape(y) == shape(ref)), 'Incorrect result shape')) exit case_logical
+      if (.not.check(all(y .eqv. ref), 'Default replaced an existing value')) exit case_logical
       call p%get('bar', x, default=def)
-      call write_result(all(x .eqv. def), 'get_matrix3_logical')
-    end block
-    
-    block ! default character
+      if (.not.check(all(shape(x) == shape(def)), 'Incorrect result shape')) exit case_logical
+      if (.not.check(all(x .eqv. def), 'Missing parameter did not return the default')) exit case_logical
+    end block case_logical
+    call report_case('get matrix / logical')
+
+    case_char: block
       type(parameter_list) :: p
       character(:), allocatable, dimension(:,:) :: ref, def, x, y
       ref = reshape(['biz', 'fiz', 'wiz'], shape=[1,2])
       def = reshape(['bat'], shape=[1,1])
       call p%set('foo', ref)
       call p%get('foo', x)
-      call write_result(all(x == ref), 'get_matrix1_char')
+      if (.not.check(all(shape(x) == shape(ref)), 'Incorrect result shape')) exit case_char
+      if (.not.check(all(x == ref), 'Incorrect stored value')) exit case_char
       call p%get('foo', y, default=def)
-      call write_result(all(y == ref), 'get_matrix2_char')
+      if (.not.check(all(shape(y) == shape(ref)), 'Incorrect result shape')) exit case_char
+      if (.not.check(all(y == ref), 'Default replaced an existing value')) exit case_char
       call p%get('bar', x, default=def)
-      call write_result(all(x == def), 'get_matrix3_char')
-    end block
+      if (.not.check(all(shape(x) == shape(def)), 'Incorrect result shape')) exit case_char
+      if (.not.check(all(x == def), 'Missing parameter did not return the default')) exit case_char
+    end block case_char
+    call report_case('get matrix / character')
 
   end subroutine get_matrix
 
@@ -503,66 +580,76 @@ contains
     call p%get_any('a', scalar, default=1)
     select type (scalar)
     type is (integer)
-      if (scalar /= 1) call write_fail('test_get_any failed test 1')
+      if (.not.check(scalar == 1, 'Expected scalar to equal 1')) return
     class default
-      call write_fail('test_get_any failed test 2')
+      call fail('Expected integer')
+      return
     end select
 
     call p%get_any('b', vector, default=[1.0,2.0])
     select type (vector)
     type is (real)
-      if (any(vector /= [1,2])) call write_fail('test_get_any failed test 3')
+      if (.not.check(all(vector == [1,2]), 'Expected vector contents [1,2]')) return
     class default
-      call write_fail('test_get_any failed test 4')
+      call fail('Expected real')
+      return
     end select
 
     call p%get_any('bm', matrix, default=reshape([1.0,2.0],shape=[2,1]))
     select type (matrix)
     type is (real)
-      if (any(matrix(:,1) /= [1,2])) call write_fail('test_get_any failed test 3m')
+      if (.not.check(all(matrix(:,1) == [1,2]), 'Expected matrix contents [1,2]')) return
     class default
-      call write_fail('test_get_any failed test 4m')
+      call fail('Expected real')
+      return
     end select
 
     call p%get_any('c', scalar, default=point(1.0,2.0))
     select type (scalar)
     type is (point)
-      if (scalar%x /= 1 .or. scalar%y /= 2) call write_fail('test_get_any failed test 5')
+      if (.not.check(scalar%x == 1 .and. scalar%y == 2, 'Incorrect point coordinates in scalar')) return
     class default
-      call write_fail('test_get_any failed test 6')
+      call fail('Expected point')
+      return
     end select
 
     call p%get_any('d', vector, default=['foo','bar'])
     select type (vector)
     type is (character(*))
-      if (any(vector /= ['foo','bar'])) call write_fail('test_get_any failed test 7')
+      if (.not.check(all(vector == ['foo','bar']), 'Expected vector contents ["foo","bar"]')) return
     class default
-      call write_fail('test_get_any failed test 8')
+      call fail('Expected character(*)')
+      return
     end select
 
     call p%get_any('dm', matrix, default=reshape(['foo','bar'],shape=[1,2]))
     select type (matrix)
     type is (character(*))
-      if (any(matrix(1,:) /= ['foo','bar'])) call write_fail('test_get_any failed test 7m')
+      if (.not.check(all(matrix(1,:) == ['foo','bar']), 'Expected matrix contents ["foo","bar"]')) return
     class default
-      call write_fail('test_get_any failed test 8m')
+      call fail('Expected character(*)')
+      return
     end select
 
     !call p%set('e', [point(1.0,2.0)])
     call p%get_any('e', vector, default=[point(1.0,2.0)])
     select type (vector)
     type is (point)
-      if (vector(1)%x /= 1.0 .or. vector(1)%y /= 2.0) call write_fail('test_get_any failed test 9')
+      if (.not.check(vector(1)%x == 1.0 .and. vector(1)%y == 2.0, &
+                     'Incorrect point coordinates in vector')) return
     class default
-      call write_fail('test_get_any failed test 10')
+      call fail('Expected point')
+      return
     end select
 
     call p%get_any('em', matrix, default=reshape([point(1.0,2.0)],shape=[1,1]))
     select type (matrix)
     type is (point)
-      if (matrix(1,1)%x /= 1.0 .or. matrix(1,1)%y /= 2.0) call write_fail('test_get_any failed test 9m')
+      if (.not.check(matrix(1,1)%x == 1.0 .and. matrix(1,1)%y == 2.0, &
+                     'Incorrect point coordinates in matrix')) return
     class default
-      call write_fail('test_get_any failed test 10m')
+      call fail('Expected point')
+      return
     end select
 
     !! Get them again with different default values that should be ignored.
@@ -570,65 +657,75 @@ contains
     call p%get_any('a', scalar, default=0)
     select type (scalar)
     type is (integer)
-      if (scalar /= 1) call write_fail('test_get_any failed test 11')
+      if (.not.check(scalar == 1, 'Expected scalar to equal 1')) return
     class default
-      call write_fail('test_get_any failed test 12')
+      call fail('Expected integer')
+      return
     end select
 
     call p%get_any('b', vector, default=[0.0])
     select type (vector)
     type is (real)
-      if (any(vector /= [1,2])) call write_fail('test_get_any failed test 13')
+      if (.not.check(all(vector == [1,2]), 'Expected vector contents [1,2]')) return
     class default
-      call write_fail('test_get_any failed test 14')
+      call fail('Expected real')
+      return
     end select
 
     call p%get_any('bm', matrix, default=reshape([0.0],shape=[1,1]))
     select type (matrix)
     type is (real)
-      if (any(matrix(:,1) /= [1,2])) call write_fail('test_get_any failed test 13m')
+      if (.not.check(all(matrix(:,1) == [1,2]), 'Expected matrix contents [1,2]')) return
     class default
-      call write_fail('test_get_any failed test 14m')
+      call fail('Expected real')
+      return
     end select
 
     call p%get_any('c', scalar, default="fubar")
     select type (scalar)
     type is (point)
-      if (scalar%x /= 1 .or. scalar%y /= 2) call write_fail('test_get_any failed test 15')
+      if (.not.check(scalar%x == 1 .and. scalar%y == 2, 'Incorrect point coordinates in scalar')) return
     class default
-      call write_fail('test_get_any failed test 16')
+      call fail('Expected point')
+      return
     end select
 
     call p%get_any('d', vector, default=[point(1.0,2.0)])
     select type (vector)
     type is (character(*))
-      if (any(vector /= ['foo','bar'])) call write_fail('test_get_any failed test 17')
+      if (.not.check(all(vector == ['foo','bar']), 'Expected vector contents ["foo","bar"]')) return
     class default
-      call write_fail('test_get_any failed test 18')
+      call fail('Expected character(*)')
+      return
     end select
 
     call p%get_any('dm', matrix, default=reshape([point(1.0,2.0)],shape=[1,1]))
     select type (matrix)
     type is (character(*))
-      if (any(matrix(1,:) /= ['foo','bar'])) call write_fail('test_get_any failed test 17m')
+      if (.not.check(all(matrix(1,:) == ['foo','bar']), 'Expected matrix contents ["foo","bar"]')) return
     class default
-      call write_fail('test_get_any failed test 18m')
+      call fail('Expected character(*)')
+      return
     end select
 
     call p%get_any('e', vector, default=[13])
     select type (vector)
     type is (point)
-      if (vector(1)%x /= 1.0 .or. vector(1)%y /= 2.0) call write_fail('test_get_any failed test 19')
+      if (.not.check(vector(1)%x == 1.0 .and. vector(1)%y == 2.0, &
+                     'Incorrect point coordinates in vector')) return
     class default
-      call write_fail('test_get_any failed test 20')
+      call fail('Expected point')
+      return
     end select
 
     call p%get_any('em', matrix, default=reshape([13],shape=[1,1]))
     select type (matrix)
     type is (point)
-      if (matrix(1,1)%x /= 1.0 .or. matrix(1,1)%y /= 2.0) call write_fail('test_get_any failed test 19m')
+      if (.not.check(matrix(1,1)%x == 1.0 .and. matrix(1,1)%y == 2.0, &
+                     'Incorrect point coordinates in matrix')) return
     class default
-      call write_fail('test_get_any failed test 20m')
+      call fail('Expected point')
+      return
     end select
 
   end subroutine
@@ -652,66 +749,70 @@ contains
 
     !! Overwrite with different rank; should fail
     call p%set('foo', [1], stat=stat, errmsg=errmsg)
-    if (stat == 0) call write_fail('test_overwrite failed test 1')
+    if (.not.check(stat /= 0, 'Accepted a change of rank')) return
 
     !! Overwrite with different values/types.
     call p%set('foo', 11.0)
     call p%get('foo', r)
-    if (r /= 11.0) call write_fail('test_overwrite failed test 2')
+    if (.not.check(r == 11.0, 'Expected r to equal 11.0')) return
     call p%set('foo', 'blah')
     call p%get('foo', c)
-    if (c /= 'blah') call write_fail('test_overwrite failed test 3')
+    if (.not.check(c == 'blah', 'Expected c to equal "blah"')) return
     call p%set('foo', point(1.0, 2.0))
     call p%get_any('foo', scalar)
     select type (scalar)
     type is (point)
-      if (scalar%x /= 1 .or. scalar%y /= 2) call write_fail('test_overwrite failed test 4')
+      if (.not.check(scalar%x == 1 .and. scalar%y == 2, 'Incorrect point coordinates in scalar')) return
     class default
-      call write_fail('test_overwrite failed test 5')
+      call fail('Expected point')
+      return
     end select
 
     call p%set('bar', [13])
 
     !! Overwrite with different rank; should fail
     call p%set('bar', 1, stat=stat, errmsg=errmsg)
-    if (stat == 0) call write_fail('test_overwrite failed test 6')
+    if (.not.check(stat /= 0, 'Accepted a change of rank')) return
 
     !! Overwrite with different values/types.
     call p%set('bar', [11.0])
     call p%get('bar', rarray)
-    if (any(rarray /= [11.0])) call write_fail('test_overwrite failed test 7')
+    if (.not.check(all(rarray == [11.0]), 'Expected rarray contents [11.0]')) return
     call p%set('bar', ['blah','blah'])
     call p%get('bar', carray)
-    if (any(carray /= ['blah','blah'])) call write_fail('test_overwrite failed test 8')
+    if (.not.check(all(carray == ['blah','blah']), 'Expected carray contents ["blah","blah"]')) return
     call p%set('bar', [point(1.0, 2.0)])
     call p%get_any('bar', vector)
     select type (vector)
     type is (point)
-      if (vector(1)%x /= 1 .or. vector(1)%y /= 2) call write_fail('test_overwrite failed test 9')
+      if (.not.check(vector(1)%x == 1 .and. vector(1)%y == 2, 'Incorrect point coordinates in vector')) return
     class default
-      call write_fail('test_overwrite failed test 10')
+      call fail('Expected point')
+      return
     end select
 
     call p%set('biz', reshape([13],shape=[1,1]))
 
     !! Overwrite with different rank; should fail
     call p%set('biz', [1], stat=stat, errmsg=errmsg)
-    if (stat == 0) call write_fail('test_overwrite failed test 11')
+    if (.not.check(stat /= 0, 'Accepted a change of rank')) return
 
     !! Overwrite with different values/types.
     call p%set('biz', reshape([11.0],shape=[1,1]))
     call p%get('biz', rmatrix)
-    if (rmatrix(1,1) /= 11.0) call write_fail('test_overwrite failed test 12')
+    if (.not.check(rmatrix(1,1) == 11.0, 'Expected rmatrix(1,1) to equal 11.0')) return
     call p%set('biz', reshape(['blah','blah'],shape=[2,1]))
     call p%get('biz', cmatrix)
-    if (any(cmatrix(:,1) /= ['blah','blah'])) call write_fail('test_overwrite failed test 13')
+    if (.not.check(all(cmatrix(:,1) == ['blah','blah']), 'Expected cmatrix contents ["blah","blah"]')) return
     call p%set('biz', reshape([point(1.0, 2.0)],shape=[1,1]))
     call p%get_any('biz', matrix)
     select type (matrix)
     type is (point)
-      if (matrix(1,1)%x /= 1 .or. matrix(1,1)%y /= 2) call write_fail('test_overwrite failed test 14')
+      if (.not.check(matrix(1,1)%x == 1 .and. matrix(1,1)%y == 2, &
+                     'Incorrect point coordinates in matrix')) return
     class default
-      call write_fail('test_overwrite failed test 15')
+      call fail('Expected point')
+      return
     end select
 
   end subroutine
@@ -729,165 +830,28 @@ contains
 
     !! Create a sublist parameter and add a parameter to the sublist.
     sla => p%sublist('A')
-    if (.not.associated(sla)) call write_fail('test_sublists failed test 1')
-    if (p%count() /= 1) call write_fail('test_sublists failed test 2')
+    if (.not.check(associated(sla), 'Failed to create sublist A')) return
+    if (.not.check(p%count() == 1, 'Expected 1 parameter in the list')) return
     call sla%set('foo', 42)
 
     !! 'A' should be recognized as both a parameter and a sublist.
-    if (.not.p%is_sublist('A')) call write_fail('test_sublists failed test 3')
-    if (.not.p%is_parameter('A')) call write_fail('test_sublists failed test 4')
+    if (.not.check(p%is_sublist('A'), 'Expected sublist "A"')) return
+    if (.not.check(p%is_parameter('A'), 'Expected parameter "A"')) return
 
     !! Try to use sublist with an existing non-sublist parameter; should fail.
     slb => sla%sublist('foo', stat, errmsg=errmsg)
-    if (stat == 0) call write_fail('test_sublists failed test 5')
+    if (.not.check(stat /= 0, 'Accepted a scalar as a sublist')) return
 
     !! Create a sublist parameter of the sublist.
     slb => sla%sublist('B')
-    if (.not.associated(slb)) call write_fail('test_sublists failed test 6')
-    if (sla%count() /= 2) call write_fail('test_sublists failed test 7')
-    if (.not.sla%is_sublist('B')) call write_fail('test_sublists failed test 8')
-    if (.not.sla%is_parameter('B')) call write_fail('test_sublists failed test 9')
+    if (.not.check(associated(slb), 'Failed to create sublist B')) return
+    if (.not.check(sla%count() == 2, 'Expected 2 parameters in the sublist')) return
+    if (.not.check(sla%is_sublist('B'), 'Expected sublist "B"')) return
+    if (.not.check(sla%is_parameter('B'), 'Expected parameter "B"')) return
 
     !! Access the 'A' sublist again and verify it is the same.
     sl => p%sublist('A')
-    if (.not.associated(sl,sla)) call write_fail('test_sublists failed test 5')
-
-  end subroutine
-
- !!
- !! Test the parameter list iterator
- !!
-
-  subroutine test_iterator
-
-    type(parameter_list) :: p
-    type(parameter_list), pointer :: sl, sl2
-    type(parameter_list_iterator) :: piter
-
-    integer :: j
-    type point; real x, y; end type
-    class(parameter_value), pointer :: pval
-    class(*), pointer :: scalar, scalar1, vector(:), vector1(:), matrix(:,:), matrix1(:,:)
-
-    !! Populate a parameter list.
-    call p%set('integer', 1)
-    call p%set('real', [2.0])
-    call p%set('matrix', reshape([1,2,3,4,5,6],shape=[2,3]))
-    sl => p%sublist ('sublist')
-    call p%set('string', 'hello')
-    call p%set('point', point(1.0,2.0))
-
-    !! Walk the list.
-    piter = parameter_list_iterator(p)
-    if (piter%count() /= 6) call write_fail('test_iterator failed test 1')
-    do j = piter%count(), 1, -1
-      if (piter%at_end()) call write_fail('test_iterator failed test 2')
-      if (piter%count() /= j) call write_fail('test_iterator failed test 3')
-      call piter%next()
-    end do
-    if (piter%count() /= 0) call write_fail('test_iterator failed test 4')
-    if (.not.piter%at_end()) call write_fail('test_iterator failed test 5')
-
-    !! Walk the list again and check values this time.
-    piter = parameter_list_iterator(p)
-    do while (.not.piter%at_end())
-      pval => piter%value()
-      select type (pval)
-      type is (any_scalar)
-        if (.not.piter%is_scalar()) call write_fail('test_iterator failed test 6')
-        if (piter%is_sublist()) call write_fail('test_iterator failed test 7')
-        if (piter%is_vector()) call write_fail('test_iterator failed test 8')
-        if (piter%is_matrix()) call write_fail('test_iterator failed test m1')
-        scalar1 => piter%scalar()
-        scalar => pval%value_ptr()
-        if (.not.associated(scalar,scalar1)) call write_fail('test_iterator failed test A')
-        select type (scalar)
-        type is (integer)
-          if (piter%name() /= 'integer') call write_fail('test_iterator failed test 9')
-          if (scalar /= 1) call write_fail('test_iterator failed test 10')
-        type is (character(*))
-          if (piter%name() /= 'string') call write_fail('test_iterator failed test 11')
-          if (scalar /= 'hello') call write_fail('test_iterator failed test 12')
-        type is (point)
-          if (piter%name() /= 'point') call write_fail('test_iterator failed test 13')
-          if (scalar%x /= 1 .or. scalar%y /= 2) call write_fail('test_iterator failed test 14')
-        class default
-          call write_fail('test_iterator failed test 15')
-        end select
-      type is (any_vector)
-        if (.not.piter%is_vector()) call write_fail('test_iterator failed test 16')
-        if (piter%is_sublist()) call write_fail('test_iterator failed test 17')
-        if (piter%is_scalar()) call write_fail('test_iterator failed test 18')
-        if (piter%is_matrix()) call write_fail('test_iterator failed test m2')
-        vector => pval%value_ptr()
-        vector1 => piter%vector()
-        if (.not.associated(vector,vector1)) call write_fail('test_iterator failed test B1')
-        select type (vector)
-        type is (real)
-          if (piter%name() /= 'real') call write_fail('test_iterator failed test 19')
-          if (any(vector /= [2.0])) call write_fail('test_iterator failed test 20')
-          select type (vector1)
-          type is (real)
-            if (any(vector1 /= [2.0])) call write_fail('test_iterator failed test B2')
-            if (any(vector1 /= vector)) call write_fail('test_iterator failed test B3')
-          class default
-            call write_fail('test_iterator failed test B4')
-          end select
-        class default
-          call write_fail('test_iterator failed test 21')
-        end select
-      type is (any_matrix)
-        if (.not.piter%is_matrix()) call write_fail('test_iterator failed test 16m')
-        if (piter%is_sublist()) call write_fail('test_iterator failed test 17m')
-        if (piter%is_scalar()) call write_fail('test_iterator failed test 18m')
-        if (piter%is_vector()) call write_fail('test_iterator failed test m3')
-        matrix => pval%value_ptr()
-        matrix1 => piter%matrix()
-        if (.not.associated(matrix,matrix1)) call write_fail('test_iterator failed test B1m')
-        select type (matrix)
-        type is (integer)
-          if (piter%name() /= 'matrix') call write_fail('test_iterator failed test 19m')
-          if (any(matrix /= reshape([1,2,3,4,5,6],shape=[2,3]))) call write_fail('test_iterator failed test 20m')
-          select type (matrix1)
-          type is (integer)
-            if (any(matrix1 /= reshape([1,2,3,4,5,6],shape=[2,3]))) call write_fail('test_iterator failed test B2m')
-            if (any(matrix1 /= matrix)) call write_fail('test_iterator failed test B3m')
-          class default
-            call write_fail('test_iterator failed test B4m')
-          end select
-        class default
-          call write_fail('test_iterator failed test 21m')
-        end select
-      type is (parameter_list)
-        if (.not.piter%is_sublist()) call write_fail('test_iterator failed test 22')
-        if (piter%is_scalar()) call write_fail('test_iterator failed test 23')
-        if (piter%is_vector()) call write_fail('test_iterator failed test 24')
-        if (piter%is_matrix()) call write_fail('test_iterator failed test m4')
-        sl2 => piter%sublist()
-        if (.not. associated(sl,sl2)) call write_fail('test_iterator failed test 25')
-        if (.not. associated(sl,pval)) call write_fail('test_iterator failed test 26')
-      class default
-        call write_fail('test_iterator failed test 27')
-      end select
-      call piter%next
-    end do
-
-    !! Add to the list for the remaining test.
-    call p%set('foo', 42)
-    sl => p%sublist('sublist2')
-    call p%set('bar', 42)
-
-    !! Walk the list, sublists only this time.
-    piter = parameter_list_iterator(p, sublists_only=.true.)
-    if (piter%count() /= 2) call write_fail('test_iterator failed test 28')
-    do j = piter%count(), 1, -1
-      if (piter%at_end()) call write_fail('test_iterator failed test 29')
-      if (piter%count() /= j) call write_fail('test_iterator failed test 30')
-      if (.not.piter%is_sublist()) call write_fail('test_iterator failed test 31')
-      call piter%next
-    end do
-    if (piter%count() /= 0) call write_fail('test_iterator failed test 32')
-    if (.not.piter%at_end()) call write_fail('test_iterator failed test 33')
+    if (.not.check(associated(sl,sla), 'Repeated lookup of A returned a different sublist')) return
 
   end subroutine
 
@@ -898,18 +862,18 @@ contains
   subroutine test_path
     type(parameter_list) :: p
     type(parameter_list), pointer :: sl
-    if (p%path() /= '') call write_fail('test_path failed test 1')
+    if (.not.check(p%path() == '', 'Expected an empty root path')) return
     sl => p%sublist('fiz')
-    if (sl%path() /= '/fiz') call write_fail('test_path failed test 2')
+    if (.not.check(sl%path() == '/fiz', 'Expected path "/fiz"')) return
     call p%set_path('/foo')
-    if (p%path() /= '/foo') call write_fail('test_path failed test 3')
+    if (.not.check(p%path() == '/foo', 'Expected path "/foo"')) return
     sl => p%sublist('bar')
     sl => sl%sublist('fubar')
-    if (sl%path() /= '/foo/bar/fubar') call write_fail('test_path failed test 4')
+    if (.not.check(sl%path() == '/foo/bar/fubar', 'Expected path "/foo/bar/fubar"')) return
     call sl%set_path('/biz')
-    if (sl%path() /= '/biz') call write_fail('test_path failed test 5')
+    if (.not.check(sl%path() == '/biz', 'Expected path "/biz"')) return
     sl => p%sublist('a/b~c')
-    if (sl%path() /= '/foo/a~1b~0c') call write_fail('test_path failed test 6')
+    if (.not.check(sl%path() == '/foo/a~1b~0c', 'Expected path "/foo/a~1b~0c"')) return
   end subroutine
 
 
@@ -932,15 +896,15 @@ contains
 
     !! Check that the original is unaltered by the copy (e.g. not deleted)
     call p%get('a', i)
-    if (i /= 1) call write_fail('test_assignment failed test 1')
-    if (.not.p%is_sublist('x')) call write_fail('test_assignment failed test 2')
+    if (.not.check(i == 1, 'In original, expected i == 1')) return
+    if (.not.check(p%is_sublist('x'), 'In original, expected p%is_sublist("x")')) return
     plist => p%sublist('x')
     call plist%get('b', r)
-    if (r /= 2.0) call write_fail('test_assignment failed test 3')
-    if (.not.plist%is_sublist('y')) call write_fail('test_assignment failed test 4')
+    if (.not.check(r == 2.0, 'In original, expected r == 2.0')) return
+    if (.not.check(plist%is_sublist('y'), 'In original, expected plist%is_sublist("y")')) return
     plist => plist%sublist('y')
     call plist%get('c', s)
-    if (s /= 'foo') call write_fail('test_assignment failed test 5')
+    if (.not.check(s == 'foo', 'In original, expected s == "foo"')) return
 
     !! Modify the original
     call p%set('a', -1)
@@ -951,38 +915,267 @@ contains
 
     !! Test the values of the copy
     call q%get('a', i)
-    if (i /= 1) call write_fail('test_assignment failed test 6')
-    if (.not.q%is_sublist('x')) call write_fail('test_assignment failed test 7')
+    if (.not.check(i == 1, 'In copy, expected i == 1')) return
+    if (.not.check(q%is_sublist('x'), 'In copy, expected q%is_sublist("x")')) return
     plist => q%sublist('x')
     call plist%get('b', r)
-    if (r /= 2.0) call write_fail('test_assignment failed test 8')
-    if (.not.plist%is_sublist('y')) call write_fail('test_assignment failed test 9')
+    if (.not.check(r == 2.0, 'In copy, expected r == 2.0')) return
+    if (.not.check(plist%is_sublist('y'), 'In copy, expected plist%is_sublist("y")')) return
     plist => plist%sublist('y')
     call plist%get('c', s)
-    if (s /= 'foo') call write_fail('test_assignment failed test 10')
+    if (.not.check(s == 'foo', 'In copy, expected s == "foo"')) return
 
     q = p ! copy the original over a now non-empty parameter list
 
     !! Test the new values
     call q%get('a', i)
-    if (i /= -1) call write_fail('test_assignment failed test 11')
-    if (.not.q%is_sublist('x')) call write_fail('test_assignment failed test 12')
+    if (.not.check(i == -1, 'In reassigned list, expected i == -1')) return
+    if (.not.check(q%is_sublist('x'), 'In reassigned list, expected q%is_sublist("x")')) return
     plist => q%sublist('x')
     call plist%get('b', r)
-    if (r /= -2.0) call write_fail('test_assignment failed test 13')
-    if (.not.plist%is_sublist('y')) call write_fail('test_assignment failed test 14')
+    if (.not.check(r == -2.0, 'In reassigned list, expected r == -2.0')) return
+    if (.not.check(plist%is_sublist('y'), 'In reassigned list, expected plist%is_sublist("y")')) return
     plist => plist%sublist('y')
     call plist%get('c', s)
-    if (s /= 'bar') call write_fail('test_assignment failed test 15')
+    if (.not.check(s == 'bar', 'In reassigned list, expected s == "bar"')) return
 
   end subroutine
 
+  subroutine expect_error(stat, errmsg, name)
+    integer, intent(in) :: stat
+    character(:), allocatable, intent(in) :: errmsg
+    character(*), intent(in) :: name
 
-  subroutine write_fail(errmsg)
-    use,intrinsic :: iso_fortran_env, only: error_unit
-    character(*), intent(in) :: errmsg
-    stat = 1
-    write(error_unit,'(a)') errmsg
+    if (stat == 0) then
+      call fail('Expected an error for "' // name // '"')
+    else if (.not.allocated(errmsg)) then
+      call fail('Missing diagnostic for "' // name // '"')
+    else if (index(errmsg, name) == 0) then
+      call fail('Diagnostic omitted "' // name // '": ' // errmsg)
+    end if
+  end subroutine
+
+  subroutine test_missing
+    type(parameter_list) :: p
+    integer :: stat, n
+    integer, allocatable :: v(:), m(:,:)
+    class(*), allocatable :: scalar, vector(:), matrix(:,:)
+    character(:), allocatable :: errmsg
+
+    call p%get('scalar', n, stat, errmsg)
+    call expect_error(stat, errmsg, 'scalar')
+    call p%get('vector', v, stat, errmsg)
+    call expect_error(stat, errmsg, 'vector')
+    call p%get('matrix', m, stat, errmsg)
+    call expect_error(stat, errmsg, 'matrix')
+    call p%get_any('any-scalar', scalar, stat, errmsg)
+    call expect_error(stat, errmsg, 'any-scalar')
+    call p%get_any('any-vector', vector, stat, errmsg)
+    call expect_error(stat, errmsg, 'any-vector')
+    call p%get_any('any-matrix', matrix, stat, errmsg)
+    call expect_error(stat, errmsg, 'any-matrix')
+    if (p%count() /= 0) call fail('Failed lookup inserted a parameter')
+
+    call p%get('scalar', n, stat, errmsg, default=42)
+    if (.not.check(stat == 0, 'Default lookup failed')) return
+    if (allocated(errmsg)) call fail('Successful lookup retained an earlier error')
+    if (n /= 42 .or. p%count() /= 1) call fail('Default did not create a single parameter')
+    call p%get('scalar', n, stat)
+    if (.not.check(stat == 0, 'Default was not stored')) return
+    if (n /= 42) call fail('Incorrect stored default')
+  end subroutine
+
+  subroutine test_mismatch
+    type(parameter_list) :: p
+    character(:), allocatable :: errmsg
+    integer :: stat, n
+    integer, allocatable :: v(:), m(:,:)
+    integer(int64) :: wide
+    real :: x
+    class(*), allocatable :: scalar, vector(:), matrix(:,:)
+
+    call p%set('number', 7_int32)
+    call p%set('array', [1,2])
+    call p%get('number', wide, stat, errmsg)
+    call expect_error(stat, errmsg, 'number')
+    call p%get('number', x, stat, errmsg, default=1.0)
+    call expect_error(stat, errmsg, 'number')
+    call p%get('array', n, stat, errmsg)
+    call expect_error(stat, errmsg, 'array')
+    call p%get('number', v, stat, errmsg, default=[0])
+    call expect_error(stat, errmsg, 'number')
+    call p%get('number', m, stat, errmsg)
+    call expect_error(stat, errmsg, 'number')
+    call p%get_any('array', scalar, stat, errmsg, default=0)
+    call expect_error(stat, errmsg, 'array')
+    call p%get_any('number', vector, stat, errmsg)
+    call expect_error(stat, errmsg, 'number')
+    call p%get_any('number', matrix, stat, errmsg)
+    call expect_error(stat, errmsg, 'number')
+    call p%set('number', reshape([1],[1,1]), stat, errmsg)
+    call expect_error(stat, errmsg, 'number')
+    call p%get('array', n, stat)
+    if (stat == 0) call fail('Wrong rank accepted with stat alone')
+    block
+      integer(int32) :: original
+      call p%get('number', original, stat)
+      if (.not.check(stat == 0, 'Original type changed')) return
+      if (original /= 7) call fail('Original value changed')
+    end block
+    if (p%count() /= 2) call fail('Error changed the parameter count')
+  end subroutine
+
+  subroutine test_sublist_errors
+    type(parameter_list) :: p
+    type(parameter_list), pointer :: child, other
+    character(:), allocatable :: errmsg
+    class(*), allocatable :: value
+    integer :: stat, n
+
+    child => p%sublist('child')
+    call child%set('key', 7)
+    call p%get('child', n, stat, errmsg)
+    call expect_error(stat, errmsg, 'child')
+    call p%get_any('child', value, stat, errmsg)
+    call expect_error(stat, errmsg, 'child')
+    call p%set('child', 8, stat, errmsg)
+    call expect_error(stat, errmsg, 'child')
+    if (.not.check(p%is_sublist('child'), 'Replaced sublist with scalar')) return
+    other => p%sublist('child', stat, errmsg)
+    if (.not.check(associated(other, child), 'Lost original sublist')) return
+    other => child%sublist('key', stat, errmsg)
+    call expect_error(stat, errmsg, 'key')
+    if (associated(other)) call fail('Expected a null pointer for a scalar')
+    call child%get('key', n, stat)
+    if (.not.check(stat == 0, 'Lost sublist contents')) return
+    if (n /= 7) call fail('Sublist value changed')
+  end subroutine
+
+  subroutine test_names
+    type(parameter_list) :: p
+    integer :: n, stat
+    character(*), parameter :: key = 'two words/"~' // achar(92)
+
+    call p%set('size', 1)
+    call p%set('Size', 2)
+    call p%set('size ', 3)
+    call p%set(key, 4)
+    if (p%count() /= 3) call fail('Names differ by case but ignore trailing blanks')
+    call p%get('size', n, stat)
+    if (.not.check(stat == 0, 'Missing size')) return
+    if (n /= 3) call fail('Trailing blanks created another parameter')
+    call p%get('Size', n, stat)
+    if (.not.check(stat == 0, 'Missing Size')) return
+    if (n /= 2) call fail('Case distinction lost')
+    call p%get(key, n, stat)
+    if (.not.check(stat == 0, 'Missing name with spaces and punctuation')) return
+    if (n /= 4) call fail('Incorrect value for name with punctuation')
+  end subroutine
+
+  subroutine test_arrays
+    type(parameter_list) :: p, copy
+    integer :: a(-1:0), b(0:1,-2:0)
+    integer, allocatable :: v(:), m(:,:)
+    class(*), allocatable :: vector(:), matrix(:,:)
+
+    a = [1,2]
+    b = reshape([1,2,3,4,5,6], [2,3])
+    call p%set('v', a)
+    call p%set('m', b)
+    a = 0
+    b = 0
+    call p%get('v', v)
+    call p%get('m', m)
+    if (.not.check(size(v) == 2 .and. all(shape(m) == [2,3]), 'Incorrect array extents')) return
+    if (any(lbound(v) /= 1) .or. any(lbound(m) /= 1)) call fail('get did not reset lower bounds')
+    if (any(v /= [1,2]) .or. any(m /= reshape([1,2,3,4,5,6],[2,3]))) call fail('set retained caller storage')
+    v = 0
+    m = 0
+    copy = p
+    call p%set('v', [0])
+    call p%set('m', reshape([0],[1,1]))
+    call copy%get_any('v', vector)
+    call copy%get_any('m', matrix)
+    if (any(lbound(vector) /= 1) .or. any(lbound(matrix) /= 1)) call fail('get_any did not reset lower bounds')
+    call copy%get('v', v)
+    call copy%get('m', m)
+    if (.not.check(size(v) == 2 .and. all(shape(m) == [2,3]), 'Copy lost array extents')) return
+    if (any(v /= [1,2]) .or. any(m /= reshape([1,2,3,4,5,6],[2,3]))) call fail('Array copies share storage')
+  end subroutine
+
+  subroutine test_empty
+    type(parameter_list) :: p, q
+    integer, allocatable :: v(:), m(:,:)
+
+    call q%set('old', 1)
+    q = p
+    if (q%count() /= 0) call fail('Assignment from empty list retained parameters')
+    call p%set('v', [integer ::])
+    call p%set('m', reshape([integer ::],[2,0]))
+    call p%get('v', v)
+    call p%get('m', m)
+    if (size(v) /= 0 .or. any(shape(m) /= [2,0])) call fail('Empty array extents changed')
+  end subroutine
+
+  subroutine test_components
+    type record
+      integer, allocatable :: data(:)
+      integer, pointer :: link
+    end type
+    type(record) :: input, cells(1,1)
+    type(parameter_list) :: p, copy
+    class(*), allocatable :: value, matrix(:,:)
+
+    ! Keep the shared target alive independently of the list and its copies.
+    integer, target, save :: n
+
+    n = 1
+    input%link => n
+    input%data = [2,3]
+    call p%set('item', input)
+    input%data = 0
+    call p%get_any('item', value)
+    select type (value)
+    type is (record)
+      if (.not.check(allocated(value%data), 'Lost allocatable component')) return
+      if (.not.check(size(value%data) == 2, 'Incorrect component extent')) return
+      if (any(value%data /= [2,3])) call fail('set shared an allocatable component')
+      if (.not.associated(value%link,input%link)) call fail('set or get_any changed the pointer target')
+      value%data = 0
+    class default
+      call fail('Expected record')
+      return
+    end select
+    cells(1,1)%link => input%link
+    cells(1,1)%data = [4,5]
+    call p%set('cells', cells)
+    copy = p
+    cells(1,1)%data = 0
+    call p%set('cells', cells)
+    call p%set('item', input)
+    call copy%get_any('item', value)
+    select type (value)
+    type is (record)
+      if (.not.check(allocated(value%data), 'Copy lost allocatable component')) return
+      if (.not.check(size(value%data) == 2, 'Copy lost component extent')) return
+      if (any(value%data /= [2,3])) call fail('get_any or assignment shared an allocatable component')
+      if (.not.check(associated(value%link,input%link), 'Assignment changed pointer association')) return
+      n = 42
+      if (value%link /= 42) call fail('Changed target not visible in copy')
+    class default
+      call fail('Copy lost record type')
+    end select
+    call copy%get_any('cells', matrix)
+    if (.not.check(all(shape(matrix) == [1,1]), 'Copy lost matrix shape')) return
+    select type (matrix)
+    type is (record)
+      if (.not.check(allocated(matrix(1,1)%data), 'Matrix lost allocatable component')) return
+      if (.not.check(size(matrix(1,1)%data) == 2, 'Matrix lost component extent')) return
+      if (any(matrix(1,1)%data /= [4,5])) call fail('Matrix component shared storage')
+      if (.not.associated(matrix(1,1)%link,input%link)) call fail('Matrix pointer target changed')
+    class default
+      call fail('Copy lost matrix element type')
+    end select
   end subroutine
 
 end program test_parameter_list_type

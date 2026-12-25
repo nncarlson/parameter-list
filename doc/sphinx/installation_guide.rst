@@ -64,6 +64,9 @@ Then configure, build, and test ParameterList:
    cmake --build build --parallel
    ctest --test-dir build --output-on-failure
 
+To see the result of each individual test case, run
+``ctest --test-dir build -V``.
+
 To use an existing fYAJL installation, add
 ``-DCMAKE_PREFIX_PATH=/path/to/fyajl`` to the first command, replacing
 ``/path/to/fyajl`` with the fYAJL installation prefix. To make configuration
