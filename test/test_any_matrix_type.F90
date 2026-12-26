@@ -482,7 +482,7 @@ contains
 
     input(1,1)%data = [1,2]
     call x%set_value(input)
-#ifdef NAG_BUG20231206
+#ifdef NAG_BUG20261225
     ! NAG 7.2 crashes copying the assignment temporary for this type.
     ! Invoke the same binding directly, as in list_item_copy.
     call y%copy(x)

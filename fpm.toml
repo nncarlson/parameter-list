@@ -16,7 +16,7 @@ fyajl = { git = "https://github.com/nncarlson/fyajl.git", tag = "v2.1.1" }
 workarounds.gfortran.preprocess.cpp.macros = ["GNU_PR114827", "GNU_PR129871"]
 workarounds.ifort.preprocess.cpp.macros = ["INTEL_BUG20231205"]
 workarounds.ifx.preprocess.cpp.macros = ["INTEL_BUG20231205"]
-workarounds.nagfor.preprocess.cpp.macros = ["NAG_BUG20231204", "NAG_BUG20231206"]
+workarounds.nagfor.preprocess.cpp.macros = ["NAG_BUG20231204", "NAG_BUG20261225"]
 
 [profiles]
 default = ["workarounds"]

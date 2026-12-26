@@ -43,7 +43,10 @@ module parameter_list_type
   type, abstract, public :: parameter_value
     !! meta data associated with the parameter will go here
   contains
-#ifdef NAG_BUG20231206
+#ifdef NAG_BUG20261225
+    ! NAG 7.2 can crash during defined assignment when the RHS contains
+    ! a polymorphic matrix of objects with allocatable components.
+    ! Expose the binding so callers can invoke it directly.
     procedure, non_overridable :: copy
 #else
     procedure, non_overridable, private :: copy
@@ -1824,7 +1827,7 @@ contains
     allocate(copy)
     copy%name = item%name
     allocate(copy%value, mold=item%value) ! NB: only intrinsic assignment with source=
-#ifdef NAG_BUG20231206
+#ifdef NAG_BUG20261225
     call copy%value%copy(item%value)
 #else
     copy%value = item%value  ! defined assignment (requires rhs be allocated!)
@@ -1846,7 +1849,7 @@ contains
     allocate(item)
     item%name = name
     allocate(item%value, mold=value) ! NB: only intrinsic assignment with source=
-#ifdef NAG_BUG20231206
+#ifdef NAG_BUG20261225
     call item%value%copy(value)
 #else
     item%value = value  ! defined assignment (requires rhs be allocated!)

@@ -14,7 +14,7 @@ include(cmake/FetchFYAJL.cmake)
 add_compile_definitions(
   $<$<Fortran_COMPILER_ID:Intel,IntelLLVM>:INTEL_BUG20231205>
   "$<$<Fortran_COMPILER_ID:GNU>:GNU_PR114827;GNU_PR129871>"
-  "$<$<Fortran_COMPILER_ID:NAG>:NAG_BUG20231204;NAG_BUG20231206>")
+  "$<$<Fortran_COMPILER_ID:NAG>:NAG_BUG20231204;NAG_BUG20261225>")
 
 add_library(parameter_list
   src/parameter_list_type.F90
