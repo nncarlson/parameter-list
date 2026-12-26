@@ -1,3 +1,7 @@
+[![CI](https://github.com/nncarlson/parameter-list/actions/workflows/ci.yml/badge.svg)](https://github.com/nncarlson/parameter-list/actions/workflows/ci.yml)
+[![Docs on GitHub Pages](.github/docs-badge.svg)](https://nncarlson.github.io/parameter-list/)
+[![Latest release](https://img.shields.io/github/v/release/nncarlson/parameter-list)](https://github.com/nncarlson/parameter-list/releases/latest)
+
 # ParameterList
 
 ParameterList is a Fortran library providing a hierarchical, type-safe
@@ -103,8 +107,9 @@ and pass a sublist to a procedure.
 
 ## Installation
 
-ParameterList requires a Fortran 2018 compiler and uses fYAJL for JSON
-input. Both supported build systems can obtain fYAJL automatically.
+ParameterList requires a Fortran 2018 compiler. For GNU Fortran, we
+recommend GCC 15 or newer. Both build systems can obtain fYAJL
+automatically for JSON input.
 
 - **CMake** (3.21 or newer) supports standalone installation and embedding
   the source in an application. In either case, link your application to
