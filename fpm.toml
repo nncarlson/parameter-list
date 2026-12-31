@@ -14,7 +14,7 @@ library = true
 suffixes = ["F90"]
 
 [dependencies]
-fyajl = { git = "https://github.com/nncarlson/fyajl.git", tag = "v2.1.1" }
+fyajl = { git = "https://github.com/nncarlson/fyajl.git", tag = "v2.1.2" }
 
 [features]
 workarounds.gfortran.preprocess.cpp.macros = ["GNU_PR114827", "GNU_PR129871"]

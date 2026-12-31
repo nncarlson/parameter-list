@@ -31,12 +31,12 @@ Download a release tarball
 Visit the
 `ParameterList Releases page <https://github.com/nncarlson/parameter-list/releases>`_
 and select **Source code (tar.gz)** under **Assets** for the release you
-want to build. For example, to unpack the archive for version 1.0.1:
+want to build. For example, to unpack the archive for version 1.0.2:
 
 .. code-block:: sh
 
-   tar -xzf parameter-list-1.0.1.tar.gz
-   cd parameter-list-1.0.1
+   tar -xzf parameter-list-1.0.2.tar.gz
+   cd parameter-list-1.0.2
 
 Clone the repository
 ~~~~~~~~~~~~~~~~~~~~
@@ -244,7 +244,7 @@ Otherwise, set ``PARAMETER_LIST_FYAJL_PROVIDER`` when configuring:
      - Behavior
    * - ``AUTO``
      - Default. Search for an installed fYAJL 2.x package; fetch and build
-       v2.1.1 if no suitable package is found.
+       v2.1.2 if no suitable package is found.
    * - ``SYSTEM``
      - Require an installed fYAJL 2.x package. Do not download it.
    * - ``FETCH``
@@ -259,7 +259,7 @@ For example, to reuse an existing installation:
      -DCMAKE_PREFIX_PATH=/path/to/fyajl \
      -DCMAKE_INSTALL_PREFIX=/path/to/install
 
-For an offline CMake build, supply a local fYAJL v2.1.1 source tree:
+For an offline CMake build, supply a local fYAJL v2.1.2 source tree:
 
 .. code-block:: sh
 
@@ -288,7 +288,7 @@ application's ``fpm.toml``:
 .. code-block:: toml
 
    [dependencies]
-   parameter-list = { git = "https://github.com/nncarlson/parameter-list.git", tag = "v1.0.1" }
+   parameter-list = { git = "https://github.com/nncarlson/parameter-list.git", tag = "v1.0.2" }
 
 Alternatively, specify a local source tree using a path relative to
 the application's ``fpm.toml``:
@@ -301,7 +301,7 @@ the application's ``fpm.toml``:
 Your application can then use ``parameter_list_type`` and
 ``parameter_list_json`` directly without a separate installation.
 
-ParameterList's manifest declares fYAJL at Git tag ``v2.1.1``.
+ParameterList's manifest declares fYAJL at Git tag ``v2.1.2``.
 The fpm build fetches this dependency automatically, even when
 ParameterList itself is a local path dependency.
 

@@ -30,8 +30,8 @@ if(POLICY CMP0135)
   cmake_policy(SET CMP0135 NEW)
 endif()
 FetchContent_Declare(fyajl
-  URL https://github.com/nncarlson/fyajl/releases/download/v2.1.1/fyajl-2.1.1.tar.gz
-  URL_HASH SHA256=fe0277c03722ef3f6898a18ab2c51e4309d07fd8adc2a840a15be5dcaaf57bc1)
+  URL https://github.com/nncarlson/fyajl/releases/download/v2.1.2/fyajl-2.1.2.tar.gz
+  URL_HASH SHA256=28f3d36b71dc053cdfc28d3ec0d10824ef58a5217d1bc83fd82ad17858e58bb0)
 
 # Include fetched fYAJL in the same installation as ParameterList.
 set(FYAJL_ENABLE_INSTALL "${PARAMETER_LIST_ENABLE_INSTALL}")
