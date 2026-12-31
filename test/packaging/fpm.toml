@@ -7,3 +7,9 @@ parameter-list = { path = "../.." }
 name = "consumer"
 source-dir = "."
 main = "consumer.f90"
+
+[features]
+compiler.lfortran.flags = "--std=f23 --no-implicit-arg-casting"
+
+[profiles]
+default = ["compiler"]

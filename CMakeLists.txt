@@ -8,6 +8,14 @@ if(PROJECT_IS_TOP_LEVEL)
   option(BUILD_SHARED_LIBS "Build shared libraries" ON)
 endif()
 
+# LFortran needs separate compilation to export INTENT(OUT) reset helpers
+# from shared libraries, including fetched fYAJL.
+add_compile_options(
+  "$<$<COMPILE_LANG_AND_ID:Fortran,LFortran>:--std=f23;--no-implicit-typing;--no-implicit-arg-casting>"
+  "$<$<COMPILE_LANG_AND_ID:Fortran,LFortran>:--separate-compilation>"
+)
+add_link_options("$<$<LINK_LANG_AND_ID:Fortran,LFortran>:--separate-compilation>")
+
 include(cmake/FetchFYAJL.cmake)
 
 # Retain Petaca's compiler workarounds for parameter_list_type.

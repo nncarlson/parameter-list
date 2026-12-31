@@ -10,7 +10,7 @@ Prerequisites
 
 Use a Fortran 2018 compiler. CMake builds require CMake 3.21 or newer.
 The fpm build has been tested with fpm 0.13.0.
-Tested compilers include GNU Fortran, NAG, Intel ifx, and LLVM Flang.
+Tested compilers include GNU Fortran, NAG, Intel ifx, LLVM Flang, and LFortran.
 
 ParameterList uses `fYAJL <https://github.com/nncarlson/fyajl>`_ to read
 JSON. With CMake, you can use an existing fYAJL 2.x installation.
@@ -31,12 +31,12 @@ Download a release tarball
 Visit the
 `ParameterList Releases page <https://github.com/nncarlson/parameter-list/releases>`_
 and select **Source code (tar.gz)** under **Assets** for the release you
-want to build. For example, to unpack the archive for version 1.0.0:
+want to build. For example, to unpack the archive for version 1.0.1:
 
 .. code-block:: sh
 
-   tar -xzf parameter-list-1.0.0.tar.gz
-   cd parameter-list-1.0.0
+   tar -xzf parameter-list-1.0.1.tar.gz
+   cd parameter-list-1.0.1
 
 Clone the repository
 ~~~~~~~~~~~~~~~~~~~~
@@ -286,7 +286,7 @@ application's ``fpm.toml``:
 .. code-block:: toml
 
    [dependencies]
-   parameter-list = { git = "https://github.com/nncarlson/parameter-list.git", tag = "v1.0.0" }
+   parameter-list = { git = "https://github.com/nncarlson/parameter-list.git", tag = "v1.0.1" }
 
 Alternatively, specify a local source tree using a path relative to
 the application's ``fpm.toml``:
@@ -302,6 +302,20 @@ Your application can then use ``parameter_list_type`` and
 ParameterList's manifest declares fYAJL at Git tag ``v2.1.1``.
 The fpm build fetches this dependency automatically, even when
 ParameterList itself is a local path dependency.
+
+When compiling a dependency, fpm 0.13.0 uses the application's compiler
+flags and ignores the compiler flags in the dependency's manifest.
+For LFortran, add the following settings to your application's ``fpm.toml``.
+
+.. code-block:: toml
+
+   [features]
+   compiler.lfortran.flags = "--std=f23 --no-implicit-arg-casting"
+
+   [profiles]
+   default = ["compiler"]
+
+If you already have a default profile, append ``"compiler"`` to its feature list.
 
 Build and test ParameterList
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
