@@ -43,6 +43,10 @@ embedded_options=(
 echo "::group::Embedded library, installation and optional tests"
 cmake -S test/embedding -B "$work/embedded" "${embedded_options[@]}"
 build_and_test "$work/embedded"
+cmake --install "$work/embedded" --prefix "$work/default-install"
+test ! -s "$work/embedded/install_manifest.txt"
+cmake -S test/embedding -B "$work/embedded" -DPARAMETER_LIST_ENABLE_INSTALL=ON
+build_and_test "$work/embedded"
 check_install embedded
 cmake -S test/embedding -B "$work/embedded" -DPARAMETER_LIST_BUILD_TESTING=ON
 build_and_test "$work/embedded" -R '^parameter_list[.]'
@@ -50,7 +54,7 @@ echo "::endgroup::"
 
 echo "::group::Embedded library with EXCLUDE_FROM_ALL"
 cmake -S test/embedding -B "$work/excluded" "${embedded_options[@]}" \
-    -DEXCLUDE_PARAMETER_LIST=ON
+    -DEXCLUDE_PARAMETER_LIST=ON -DPARAMETER_LIST_ENABLE_INSTALL=ON
 build_and_test "$work/excluded"
 cmake --install "$work/excluded" --prefix "$work/excluded-install"
 test ! -s "$work/excluded/install_manifest.txt"
