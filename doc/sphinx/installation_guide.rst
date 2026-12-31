@@ -80,6 +80,9 @@ use position-independent code by default. To disable it, add
 ``-DCMAKE_POSITION_INDEPENDENT_CODE=OFF``. Use a separate build directory
 when changing compilers.
 
+Installation rules are enabled by default in standalone builds. To disable
+them, configure with ``-DPARAMETER_LIST_ENABLE_INSTALL=OFF``.
+
 To install ParameterList, replace
 ``/path/to/install`` with your installation prefix and run:
 
@@ -184,17 +187,16 @@ Embedded builds omit tests, examples, and documentation by default.
 They inherit the parent project's ``BUILD_SHARED_LIBS`` and
 ``CMAKE_POSITION_INDEPENDENT_CODE`` settings.
 
-Installing the application also installs ParameterList and any fYAJL
-that ParameterList fetched. To omit both from the installation, use
-the following form of ``add_subdirectory`` instead:
+Static libraries use position-independent code unless the parent disables it.
+
+Embedded builds omit installation rules by default. To install ParameterList
+and any fYAJL it fetches with the application, enable installation before
+adding ParameterList:
 
 .. code-block:: cmake
 
-   add_subdirectory(external/parameter-list EXCLUDE_FROM_ALL)
-
-``EXCLUDE_FROM_ALL`` also excludes ParameterList targets from the
-application's default build. CMake still builds the library because
-the application links to it.
+   set(PARAMETER_LIST_ENABLE_INSTALL ON)
+   add_subdirectory(external/parameter-list)
 
 If you build shared libraries, make sure the installed application
 can locate them at runtime.

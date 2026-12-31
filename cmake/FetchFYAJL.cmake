@@ -34,6 +34,6 @@ FetchContent_Declare(fyajl
   URL_HASH SHA256=fe0277c03722ef3f6898a18ab2c51e4309d07fd8adc2a840a15be5dcaaf57bc1)
 
 # Include fetched fYAJL in the same installation as ParameterList.
-set(FYAJL_ENABLE_INSTALL ON)
+set(FYAJL_ENABLE_INSTALL "${PARAMETER_LIST_ENABLE_INSTALL}")
 FetchContent_MakeAvailable(fyajl)
 message(STATUS "Parameter List: building fYAJL from ${fyajl_SOURCE_DIR}")

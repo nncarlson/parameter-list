@@ -16,6 +16,7 @@ add_compile_options(
 )
 add_link_options("$<$<LINK_LANG_AND_ID:Fortran,LFortran>:--separate-compilation>")
 
+option(PARAMETER_LIST_ENABLE_INSTALL "Enable ParameterList installation rules" ${PROJECT_IS_TOP_LEVEL})
 include(cmake/FetchFYAJL.cmake)
 
 # Retain Petaca's compiler workarounds for parameter_list_type.
@@ -37,12 +38,12 @@ set_target_properties(parameter_list PROPERTIES
 target_include_directories(parameter_list PUBLIC
   "$<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/mod>")
 
-if(PROJECT_IS_TOP_LEVEL)
-  # Allow standalone static archives to be linked into shared libraries.
-  if(NOT BUILD_SHARED_LIBS AND NOT DEFINED CMAKE_POSITION_INDEPENDENT_CODE)
-    set_property(TARGET parameter_list PROPERTY POSITION_INDEPENDENT_CODE ON)
-  endif()
-else()
+# Allow static archives to be linked into shared libraries.
+if(NOT BUILD_SHARED_LIBS AND NOT DEFINED CMAKE_POSITION_INDEPENDENT_CODE)
+  set_property(TARGET parameter_list PROPERTY POSITION_INDEPENDENT_CODE ON)
+endif()
+
+if(NOT PROJECT_IS_TOP_LEVEL)
   option(PARAMETER_LIST_BUILD_TESTING "Build parameter-list tests" OFF)
 endif()
 
@@ -60,4 +61,6 @@ if(PROJECT_IS_TOP_LEVEL)
   endif()
 endif()
 
-include(cmake/Install.cmake)
+if(PARAMETER_LIST_ENABLE_INSTALL)
+  include(cmake/Install.cmake)
+endif()
